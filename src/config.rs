@@ -1014,7 +1014,14 @@ mod tests {
 
     #[test]
     fn config_rejects_unknown_fields_invalid_formats_and_zero_timeouts() {
-        assert!(toml::from_str::<ConfigFile>("[network]\ntimeout_sec = 30").is_err());
+        for source in [
+            "sites = 'datadoghq.eu'",
+            "[auth]\nmethod = 'oauth'\norg = 'team'",
+            "[defaults]\nformats = 'json'",
+            "[network]\ntimeout_sec = 30",
+        ] {
+            assert!(toml::from_str::<ConfigFile>(source).is_err(), "{source}");
+        }
         for source in [
             "[defaults]\nformat = 'yaml'",
             "[network]\ntimeout_secs = 0",

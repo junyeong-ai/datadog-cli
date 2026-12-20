@@ -404,6 +404,19 @@ async fn successful_http_reports_processing_errors_and_schema_deviations() {
         result["meta"]["result"]["schema_violations"],
         json!([r#"/data: value is not of type "array""#])
     );
+    Mock::given(method("POST"))
+        .and(path("/api/v2/logs/events/search"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!({"data":[],"meta":{"status":"unmapped state"}})),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let result = execute(&server, "logs", "v2.ListLogs", json!({"body":{}}))
+        .await
+        .unwrap();
+    assert_eq!(result["meta"]["result"]["processing"], "unknown");
 }
 
 #[tokio::test]
