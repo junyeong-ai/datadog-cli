@@ -1,11 +1,11 @@
 {
   "repo": "DataDog/datadog-api-client-rust",
-  "commit": "5c2a9204781f68568374d827a409962542079cdb",
-  "date": "2026-11-16T12:24:05Z",
+  "commit": "ee0eabe565a91c36d2788fd0076af63d3d5ceb92",
+  "date": "2026-12-18T22:36:58Z",
   "v1": {
-    "sha256": "b4cd0711efb6edd8c03ffd109aafafa605c65049c60ed77e899cca3592108bf0"
+    "sha256": "f441e081072cfaf242646da5ab164ad349e815eb28fe6bb083c24f62df725ee8"
   },
   "v2": {
-    "sha256": "68fde54386811bb32eaadba784017067785134c5ee06cb2d8ad8c235eec93057"
+    "sha256": "1636791f7db85eefa1d086681a04072965be5019c06b2848ee16115ae8fbe90a"
   }
 }

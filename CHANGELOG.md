@@ -12,6 +12,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `datadog-query` skill is one `SKILL.md`, and it leaves command syntax to `datadog-cli COMMAND --help`, which describes the installed version. `examples.md` is removed, and `reference.md` moves to `docs/command-reference.md`.
 - The installer copies the skill directory from the selected release's source archive, so it installs every skill file that release contains.
 - Dependencies are updated, including serde_json 1.0.157, rmcp 3.16.0, jsonschema 0.66.1, jiff 1.1.1, and tokio 1.54.2. serde_json 1.0.157 resolves RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659.
+- The bundled API contract follows datadog-api-client-rust ee0eabe (2026-12-18): 2,220 operations, 952 queries. Calls to `datadog-cli query` change as follows:
+  - Ten RUM queries spell `RUM` in capitals. Replace `v2.GetRumConfig`, `v2.GetRumMetric`, `v2.GetRumQuotaConfig`, `v2.GetRumReplayPlaylist`, `v2.GetRumSdkConfig`, `v2.ListRumMetrics`, `v2.ListRumReplayPlaylists`, `v2.ListRumReplayPlaylistSessions`, `v2.ListRumReplaySessionWatchers`, and `v2.ListRumReplayViewershipHistorySessions` with the same name spelled `RUM`, such as `v2.GetRUMConfig`.
+  - `v2.ListAgentHealthIssues` pages with `page[limit]` and `page[offset]`. Replace `page[size]=N` with `page[limit]=N` and `page[number]` with the offset of the first issue.
+  - `v2.AggregateCases` needs a time range, without which the API returns 400. Add `--from` and `--to`.
+  - `v2.ListLLMObsCustomEvalConfigs` and `v2.GetLLMObsCustomEvalConfig` request `/api/v2/llm-obs/v1/evaluators/custom` instead of the unstable route.
+- `v2.SearchCostRecommendations` accepts `--from` and `--to`.
+
+### Removed
+
+- `v2.GetChangeRequest`, `v2.GetCloudWorkloadSecurityAgentRule`, and `v2.ListCloudWorkloadSecurityAgentRules`, which Datadog removed from its API contract. Use `v2.GetCSMThreatsAgentRule` and `v2.ListCSMThreatsAgentRules` for Workload Protection agent rules.
+- `v2.GetJourneyRecommendedTests`, which Datadog deprecated and which returns no new recommendations. Read the `test_suite` of `v2.GetJourney` for the tests configured for a journey.
+
+### Added
+
+- 98 reviewed query operations, including On-Call teams, detection rule health, remediation groups, Workload Protection agent events, Error Tracking ingestion, RUM session timeseries, experiment holdouts and bandits, GPU benchmarks, telemetry quotas, tag aggregation rules, and cloud and AI provider integration accounts. The RUM timeseries, Error Tracking ingestion, bandit, cost aggregation, and agent event queries accept `--from` and `--to`.
 
 ### Fixed
 

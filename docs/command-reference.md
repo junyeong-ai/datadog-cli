@@ -81,7 +81,7 @@ Commands:
   downtimes       List downtimes
   audit           Search audit trail events
   teams           List teams
-  llm-obs         Search LLM Observability spans (preview API, subject to change)
+  llm-obs         Search LLM Observability spans
   config          Config management
   help            Print this message or the help of the given subcommand(s)
 
@@ -752,7 +752,7 @@ Options:
 ## `datadog-cli llm-obs`
 
 ```text
-Search LLM Observability spans (preview API, subject to change)
+Search LLM Observability spans
 
 Usage: datadog-cli llm-obs [OPTIONS] [QUERY]
 

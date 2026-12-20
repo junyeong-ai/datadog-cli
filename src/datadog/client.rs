@@ -677,8 +677,8 @@ impl DatadogClient {
 
     // ============= LLM Observability API =============
 
-    /// Preview Agent Observability API. Query and structured filters are
-    /// separate modes because the API ignores structured filters with a query.
+    /// Query and structured filters are separate modes because the API ignores
+    /// structured filters with a query.
     pub async fn search_llm_obs_spans(
         &self,
         params: &LlmObsSearchParams<'_>,

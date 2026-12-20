@@ -151,7 +151,7 @@ pub enum Command {
     #[command(about = "List teams")]
     Teams(TeamsArgs),
 
-    #[command(about = "Search LLM Observability spans (preview API, subject to change)")]
+    #[command(about = "Search LLM Observability spans")]
     LlmObs(LlmObsArgs),
 
     #[command(about = "Config management")]
