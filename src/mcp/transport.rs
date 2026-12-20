@@ -64,8 +64,6 @@ impl BoundedHttp {
         let client = crate::datadog::client_builder(&uri)
             .default_headers(crate::datadog::auth_headers(&config.credentials)?)
             .timeout(duration.min(Duration::from_secs(config.network.timeout_secs)))
-            .redirect(reqwest::redirect::Policy::none())
-            .retry(reqwest::retry::never())
             .user_agent(concat!("datadog-cli/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(DatadogError::NetworkError)?;

@@ -34,8 +34,6 @@ impl DatadogClient {
                 env!("CARGO_PKG_VERSION")
             ))
             .timeout(Duration::from_secs(config.network.timeout_secs))
-            .redirect(reqwest::redirect::Policy::none())
-            .retry(reqwest::retry::never())
             .build()
             .map_err(DatadogError::NetworkError)?;
 
@@ -205,14 +203,20 @@ pub(crate) fn auth_headers(credentials: &Credentials) -> Result<reqwest::header:
     Ok(headers)
 }
 
-/// Starts an HTTP client for `destination`. Like Go's `net/http`, proxy
-/// settings do not apply to `localhost` or loopback addresses, which a proxy
-/// cannot reach on this host's behalf.
+/// Starts every authenticated HTTP client. Redirects stay disabled because
+/// reqwest removes `Authorization` on a redirect to another host but forwards
+/// `dd-api-key` and `dd-application-key`. Its own retries stay disabled because
+/// they would escape the call budget and the retry policy. Like Go's
+/// `net/http`, proxy settings do not apply to `localhost` or loopback
+/// addresses, which a proxy cannot reach on this host's behalf.
 pub(crate) fn client_builder(destination: &str) -> reqwest::ClientBuilder {
+    let builder = Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never());
     if is_loopback(destination) {
-        Client::builder().no_proxy()
+        builder.no_proxy()
     } else {
-        Client::builder()
+        builder
     }
 }
 
