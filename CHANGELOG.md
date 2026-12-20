@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The `datadog-query` skill is one `SKILL.md`, and it leaves command syntax to `datadog-cli COMMAND --help`, which describes the installed version. `examples.md` is removed, and `reference.md` moves to `docs/command-reference.md`.
 - The installer copies the skill directory from the selected release's source archive, so it installs every skill file that release contains.
+- Dependencies are updated, including serde_json 1.0.157, rmcp 3.16.0, jsonschema 0.66.1, jiff 1.1.1, and tokio 1.54.2. serde_json 1.0.157 resolves RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659.
 
 ### Fixed
 

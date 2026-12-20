@@ -12,23 +12,23 @@ categories = ["command-line-utilities", "api-bindings", "development-tools::prof
 readme = "README.md"
 
 [dependencies]
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "signal", "process", "io-util"] }
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "time", "signal", "process", "io-util"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 reqwest = { version = "0.13.5", features = ["json", "query", "rustls", "stream", "system-proxy"], default-features = false }
 thiserror = "2.0.21"
-jiff = { version = "1.0.3", default-features = false, features = ["std"] }
+jiff = { version = "1.1.1", default-features = false, features = ["std"] }
 toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 clap = { version = "4.6.10", features = ["derive"] }
 comfy-table = "8.0.1"
 fastrand = "2.5.0"
-httpdate = "1.0.3"
-jsonschema = { version = "0.63.2", default-features = false }
+httpdate = "1.0.4"
+jsonschema = { version = "0.66.1", default-features = false }
 percent-encoding = "2.3.2"
 tempfile = "3.27.0"
-rmcp = { version = "3.12.0", default-features = false, features = ["client", "transport-streamable-http-client"] }
+rmcp = { version = "3.16.0", default-features = false, features = ["client", "transport-streamable-http-client"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 # rmcp's StreamableHttpClient signatures use these types; keep the version rmcp depends on.
 sse-stream = "0.2.6"
@@ -40,11 +40,11 @@ shlex = "2.0.1"
 windows-args = "0.2.0"
 
 [dev-dependencies]
-tokio = { version = "1.54.1", features = ["net", "io-util"] }
+tokio = { version = "1.54.2", features = ["net", "io-util"] }
 wiremock = "0.6.5"
 
 [target.'cfg(unix)'.dev-dependencies]
-libc = "0.2.191"
+libc = "0.2.192"
 
 [lib]
 name = "datadog_cli"
