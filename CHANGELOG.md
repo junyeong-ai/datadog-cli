@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The `datadog-query` skill is one `SKILL.md`, and it leaves command syntax to `datadog-cli COMMAND --help`, which describes the installed version. `examples.md` is removed, and `reference.md` moves to `docs/command-reference.md`.
 - The installer copies the skill directory from the selected release's source archive, so it installs every skill file that release contains.
+
+### Fixed
+
+- The skill ranks span, CI, and RUM groups by count. Its CI pipeline example omitted `sort`, so the API returned the first ten pipelines in alphabetical order instead of those with the most failures.
+- Span examples select errors with `status:error`, as the Datadog documentation does, instead of `error:true`.
 
 ## [0.12.0] - 2026-11-28
 

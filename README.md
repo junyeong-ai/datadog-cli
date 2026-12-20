@@ -1,6 +1,6 @@
 # Datadog CLI
 
-[English](README.en.md) · [명령 참조](.claude/skills/datadog-query/reference.md)
+[English](README.en.md) · [명령 참조](docs/command-reference.md)
 
 Datadog의 로그, 메트릭, APM, RUM과 운영 리소스를 조회하는 Rust CLI입니다.
 `1h`·`now-1h` 같은 상대 시간과 RFC3339 입력, JSON·JSONL·표 출력을 지원합니다. 조회 명령은 Datadog 리소스를 변경하지 않습니다.
@@ -64,7 +64,7 @@ datadog-cli logs aggregate "service:api status:error" --from 6h
 datadog-cli logs timeseries "status:error" --from 24h --interval 1h
 datadog-cli timeseries "sum:errors{*}" "sum:hits{*}" --formula "a / b * 100"
 datadog-cli scalar "avg:system.cpu.user{*} by {host}" --aggregator avg
-datadog-cli spans "service:api error:true" --from 30m
+datadog-cli spans "service:api status:error" --from 30m
 datadog-cli rum "@type:error" --from 1h
 datadog-cli services --kind service --owner platform-team
 datadog-cli events "source:alert status:error"
@@ -190,7 +190,7 @@ datadog-cli config edit   # 위 경로를 $EDITOR로 열기; 기본값 vim
 `EDITOR`는 `code --wait`처럼 인자를 포함할 수 있습니다. 공백이 있는 실행 경로는 큰따옴표로 감싸세요. Linux·macOS는 POSIX 인용 규칙, Windows는 Windows 명령줄 인용 규칙을 사용하며, 변수 확장·파이프·명령 치환은 수행하지 않습니다. 편집 중에는 편집기가 Ctrl+C를 처리하며 부모는 편집기 종료를 기다립니다. 편집기가 중단 종료하면 CLI도 130을 반환합니다.
 
 `config init`은 전역 파일을 만듭니다. `DD_TAG_FILTER`는 기본 태그 필터, `RUST_LOG`는 로그 수준을 설정합니다.
-지원 사이트와 전체 옵션은 [명령 참조](.claude/skills/datadog-query/reference.md)를 확인하세요.
+지원 사이트와 전체 옵션은 [명령 참조](docs/command-reference.md)를 확인하세요.
 
 ## 출력과 자동화
 
@@ -229,14 +229,4 @@ jq -r '.pagination.next_cursor // empty' page.json
 ## 에이전트와 개발
 
 조회용 [스킬](.claude/skills/datadog-query/SKILL.md)은 설치 스크립트로 `~/.claude/skills/datadog-query`에 설치하거나, 사용하는 에이전트의 스킬 디렉터리에 해당 폴더를 복사할 수 있습니다. Claude Code에서 스킬은 호출된 턴 동안 `datadog-cli`와 `jq` 명령만 사전 승인합니다.
-개발 규칙은 [AGENTS.md](AGENTS.md), 조사 예제는 [examples.md](.claude/skills/datadog-query/examples.md)를 참고하세요.
-
-```bash
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features --locked -- -D warnings
-cargo test --all-targets --all-features --locked
-cargo deny check
-cargo run --locked --example command_reference > .claude/skills/datadog-query/reference.md
-```
-
-CI는 Linux·macOS·Windows 테스트, 워크플로우 보안 감사와 의존성 검사를 수행합니다.
+개발 규칙과 검사 명령은 [AGENTS.md](AGENTS.md)를 참고하세요. CI는 Linux·macOS·Windows 테스트, 워크플로우 보안 감사와 의존성 검사를 수행합니다.

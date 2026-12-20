@@ -76,7 +76,7 @@ slsa-verifier verify-artifact "$ARCHIVE" --provenance-path datadog-cli.intoto.js
 Generate command syntax from Clap, not a second manual option list:
 
 ```bash
-cargo run --locked --example command_reference > .claude/skills/datadog-query/reference.md
+cargo run --locked --example command_reference > docs/command-reference.md
 ```
 
 Update both READMEs, `.env.example`, and the query skill when observable behavior changes. READMEs describe current behavior; record migration steps in `CHANGELOG.md`. Keep `CLAUDE.md` as the entry point to this guide instead of duplicating rules. Skills are installed from the binary's release tag. Replace the complete skill directory without backups and stage it outside discovery directories so copies cannot be discovered as additional skills.

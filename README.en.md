@@ -1,6 +1,6 @@
 # Datadog CLI
 
-[한국어](README.md) · [Command reference](.claude/skills/datadog-query/reference.md)
+[한국어](README.md) · [Command reference](docs/command-reference.md)
 
 A Rust CLI for querying Datadog logs, metrics, APM, RUM, and operational resources.
 Supports relative times such as `1h` or `now-1h`, RFC3339, and JSON, JSONL, and table output. Query commands do not modify Datadog resources.
@@ -64,7 +64,7 @@ datadog-cli logs aggregate "service:api status:error" --from 6h
 datadog-cli logs timeseries "status:error" --from 24h --interval 1h
 datadog-cli timeseries "sum:errors{*}" "sum:hits{*}" --formula "a / b * 100"
 datadog-cli scalar "avg:system.cpu.user{*} by {host}" --aggregator avg
-datadog-cli spans "service:api error:true" --from 30m
+datadog-cli spans "service:api status:error" --from 30m
 datadog-cli rum "@type:error" --from 1h
 datadog-cli services --kind service --owner platform-team
 datadog-cli events "source:alert status:error"
@@ -193,7 +193,7 @@ datadog-cli config edit   # Open that path in $EDITOR; defaults to vim
 `EDITOR` can include arguments, such as `code --wait`. Double-quote executable paths containing spaces. Linux/macOS use POSIX quoting rules; Windows uses Windows command-line quoting rules. Variables, pipelines, and command substitution are not expanded. During editing, the editor handles Ctrl+C while the parent waits for it to exit. An interrupted editor makes the CLI exit with code 130.
 
 `config init` creates the global file. `DD_TAG_FILTER` sets the default tag filter; `RUST_LOG` sets the log level.
-See the [command reference](.claude/skills/datadog-query/reference.md) for supported sites and options.
+See the [command reference](docs/command-reference.md) for supported sites and options.
 
 ## Output and automation
 
@@ -232,14 +232,4 @@ Exit codes: `0` success/closed stdout pipe, `1` input/configuration/other errors
 ## Agents and development
 
 Install the query [skill](.claude/skills/datadog-query/SKILL.md) to `~/.claude/skills/datadog-query` with the installer, or copy the folder into your agent's skill directory. In Claude Code, the skill pre-approves only `datadog-cli` and `jq` commands during the turn that invokes it.
-See [AGENTS.md](AGENTS.md) for development rules and [examples.md](.claude/skills/datadog-query/examples.md) for investigation workflows.
-
-```bash
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features --locked -- -D warnings
-cargo test --all-targets --all-features --locked
-cargo deny check
-cargo run --locked --example command_reference > .claude/skills/datadog-query/reference.md
-```
-
-CI covers Linux/macOS/Windows tests, workflow security audits, and dependency checks.
+See [AGENTS.md](AGENTS.md) for development rules and checks. CI covers Linux/macOS/Windows tests, workflow security audits, and dependency checks.

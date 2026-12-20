@@ -68,4 +68,4 @@ jobs:
         shell: bash
         run: |
           cargo run --locked --example command_reference > "$RUNNER_TEMP/command-reference.md"
-          diff -u .claude/skills/datadog-query/reference.md "$RUNNER_TEMP/command-reference.md"
+          diff -u docs/command-reference.md "$RUNNER_TEMP/command-reference.md"
