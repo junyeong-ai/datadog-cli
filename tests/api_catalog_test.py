@@ -1,9 +1,11 @@
 import importlib.util
+import json
 from pathlib import Path
 import unittest
 
 
-script = Path(__file__).resolve().parents[1] / "scripts" / "update_api_catalog.py"
+root = Path(__file__).resolve().parents[1]
+script = root / "scripts" / "update_api_catalog.py"
 spec = importlib.util.spec_from_file_location("update_api_catalog", script)
 catalog = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(catalog)
@@ -84,6 +86,33 @@ class SchemaConversionTest(unittest.TestCase):
     def test_reference_resolution_cannot_fetch_external_resources(self):
         with self.assertRaises(ValueError):
             catalog.resolve({}, {"$ref": "https://example.test/schema"})
+
+
+class PolicyTest(unittest.TestCase):
+    def test_bundled_operations_carry_the_reviewed_decisions(self):
+        decisions = json.loads((root / "api" / "policy.json").read_text())
+        operations = json.loads((root / "api" / "catalog.json").read_text())
+        catalog.validate_policy(decisions)
+        self.assertEqual(set(operations), set(decisions))
+        for key, decision in decisions.items():
+            operation = operations[key]
+            self.assertEqual((operation["method"].lower(), operation["path"], operation["access"]),
+                             (decision["method"], decision["path"], decision["access"]), key)
+            if decision["access"] == "query":
+                self.assertEqual(operation["retry"], decision.get("retry", "read"), key)
+
+    def test_query_approvals_need_a_read_method_and_a_retry_decision_for_submissions(self):
+        for decision in [
+            {"method": "delete", "access": "query", "retry": "never"},
+            {"method": "post", "access": "query"},
+        ]:
+            with self.assertRaises(ValueError):
+                catalog.validate_policy({"v2.Example": decision})
+        catalog.validate_policy({
+            "v2.Excluded": {"method": "delete", "access": "not-query"},
+            "v2.Search": {"method": "post", "access": "query", "retry": "read"},
+            "v2.Get": {"method": "get", "access": "query"},
+        })
 
 
 if __name__ == "__main__":

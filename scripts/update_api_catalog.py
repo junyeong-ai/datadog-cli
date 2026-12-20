@@ -119,6 +119,20 @@ def property_at(document, root, pointer):
     return resolve(document, root)
 
 
+def validate_policy(decisions):
+    """Refuse query approvals that could change Datadog resources or repeat a submission."""
+    for key, decision in decisions.items():
+        if decision["access"] != "query":
+            continue
+        if decision["method"] not in {"get", "post"}:
+            raise ValueError(f"A query cannot use {decision['method'].upper()}: {key}")
+        if decision["method"] == "post" and decision.get("retry") not in {"read", "never"}:
+            raise ValueError(
+                f'State "retry" for {key}: "read" when repeating the request has no effect, '
+                '"never" when a second submission starts a second job'
+            )
+
+
 def main():
     import yaml
 
@@ -127,6 +141,7 @@ def main():
     args = parser.parse_args()
     source = json.loads((API / "source.json").read_text())
     decisions = json.loads((API / "policy.json").read_text())
+    validate_policy(decisions)
     overrides = json.loads((API / "overrides.json").read_text())
     operations = {}
     definitions = {}
