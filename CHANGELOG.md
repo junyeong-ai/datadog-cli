@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `v2.AggregateCases` needs a time range, without which the API returns 400. Add `--from` and `--to`.
   - `v2.ListLLMObsCustomEvalConfigs` and `v2.GetLLMObsCustomEvalConfig` request `/api/v2/llm-obs/v1/evaluators/custom` instead of the unstable route.
 - `v2.SearchCostRecommendations` accepts `--from` and `--to`.
+- Four MCP tool descriptions in `mcp list` follow the current official reference.
 
 ### Removed
 
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - 98 reviewed query operations, including On-Call teams, detection rule health, remediation groups, Workload Protection agent events, Error Tracking ingestion, RUM session timeseries, experiment holdouts and bandits, GPU benchmarks, telemetry quotas, tag aggregation rules, and cloud and AI provider integration accounts. The RUM timeseries, Error Tracking ingestion, bandit, cost aggregation, and agent event queries accept `--from` and `--to`.
+- 49 reviewed MCP read and analysis tools, including On-Call schedules and pages (`on-call`), Amazon ECS resources (`ecs`), Kafka configurations and schemas (`data-streams`), Fleet Automation agents and deployments (`fleet-automation`), Bits guardrails (`bits-guardrails`), Autonomous Ops runs (`investigator`), and APM sampling and retention settings. The `on-call` and `fleet-automation` toolsets are in Preview and need access from Datadog.
 
 ### Fixed
 
