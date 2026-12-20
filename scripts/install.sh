@@ -5,7 +5,6 @@ BINARY_NAME="datadog-cli"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 REPO="junyeong-ai/datadog-cli"
 SKILL_NAME="datadog-query"
-SKILL_FILES=("SKILL.md" "reference.md" "examples.md")
 USER_SKILL_DIR="${DATADOG_CLI_SKILL_DIR:-$HOME/.claude/skills/$SKILL_NAME}"
 SCRIPT_PATH="${BASH_SOURCE[0]:-$0}"
 ORIGINAL_DIR="$(pwd)"
@@ -220,18 +219,23 @@ install_skill() {
     echo "   ✅ Skill installed" >&2
 }
 
-fetch_skill_files() {
+# This script runs from main and installs any release, so it takes whatever
+# skill files that release contains instead of naming them.
+fetch_skill() {
     local ref="$1"
-    local base_url="https://raw.githubusercontent.com/$REPO/$ref/.claude/skills/$SKILL_NAME"
-    local file
+    local archive="$SKILL_TMP_DIR/source.tar.gz"
+    local candidate
 
-    for file in "${SKILL_FILES[@]}"; do
-        if ! curl -fsSL "$base_url/$file" -o "$SKILL_SOURCE_DIR/$file"; then
-            return 1
+    curl -fsSL "https://github.com/$REPO/archive/$ref.tar.gz" -o "$archive" || return 1
+    tar -xzf "$archive" -C "$SKILL_TMP_DIR" || return 1
+    for candidate in "$SKILL_TMP_DIR"/*/.claude/skills/"$SKILL_NAME"; do
+        if [ -f "$candidate/SKILL.md" ]; then
+            SKILL_SOURCE_DIR="$candidate"
+            return 0
         fi
     done
 
-    return 0
+    return 1
 }
 
 prepare_skill_source() {
@@ -243,13 +247,10 @@ prepare_skill_source() {
     fi
 
     SKILL_TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/datadog-cli-skill.XXXXXX")
-    SKILL_SOURCE_DIR="$SKILL_TMP_DIR/$SKILL_NAME"
-    mkdir -p "$SKILL_SOURCE_DIR"
 
-    if ! fetch_skill_files "$ref"; then
+    if ! fetch_skill "$ref"; then
         rm -rf "$SKILL_TMP_DIR"
         SKILL_TMP_DIR=""
-        SKILL_SOURCE_DIR=""
         return 1
     fi
 

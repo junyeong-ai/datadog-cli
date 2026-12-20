@@ -8,7 +8,7 @@ fixture="$work_dir/source checkout"
 mkdir -p "$fixture/scripts" "$fixture/src" "$fixture/.claude/skills/datadog-query" "$work_dir/tmp"
 cp "$repo_root/scripts/install.sh" "$fixture/scripts/"
 cp "$repo_root/rust-toolchain.toml" "$fixture/"
-cp "$repo_root/.claude/skills/datadog-query/"*.md "$fixture/.claude/skills/datadog-query/"
+cp -R "$repo_root/.claude/skills/datadog-query/." "$fixture/.claude/skills/datadog-query/"
 cat > "$fixture/Cargo.toml" <<'TOML'
 [package]
 name = "datadog-cli"
@@ -48,10 +48,7 @@ for scenario in default environment configuration; do
         exit 1
     fi
     test "$("$INSTALL_DIR/datadog-cli" --version)" = "datadog-cli 0.4.0"
-    for name in SKILL.md reference.md examples.md; do
-        cmp "$fixture/.claude/skills/datadog-query/$name" "$DATADOG_CLI_SKILL_DIR/$name"
-    done
-    test ! -e "$DATADOG_CLI_SKILL_DIR/obsolete.md"
+    diff -r "$fixture/.claude/skills/datadog-query" "$DATADOG_CLI_SKILL_DIR"
     for path in "$TMPDIR"/datadog-cli-install.* "$TMPDIR"/datadog-cli-skill-stage.*; do
         test ! -e "$path"
     done
@@ -61,10 +58,7 @@ done
 printf 'Previous skill\n' > "$DATADOG_CLI_SKILL_DIR/SKILL.md"
 printf 'Obsolete resource\n' > "$DATADOG_CLI_SKILL_DIR/obsolete.md"
 bash "$fixture/scripts/install.sh" --source </dev/null > "$work_dir/install.log" 2>&1
-for name in SKILL.md reference.md examples.md; do
-    cmp "$fixture/.claude/skills/datadog-query/$name" "$DATADOG_CLI_SKILL_DIR/$name"
-done
-test ! -e "$DATADOG_CLI_SKILL_DIR/obsolete.md"
+diff -r "$fixture/.claude/skills/datadog-query" "$DATADOG_CLI_SKILL_DIR"
 test "$(find "$work_dir/skills" -name SKILL.md | wc -l | tr -d ' ')" = 1
 for path in "$TMPDIR"/datadog-cli-install.* "$TMPDIR"/datadog-cli-skill-stage.*; do
     test ! -e "$path"
@@ -85,9 +79,7 @@ if TEST_REAL_CP="$(command -v cp)" PATH="$work_dir/failing-copy:$PATH" \
     echo "A failed skill copy must fail installation" >&2
     exit 1
 fi
-for name in SKILL.md reference.md examples.md; do
-    cmp "$fixture/.claude/skills/datadog-query/$name" "$DATADOG_CLI_SKILL_DIR/$name"
-done
+diff -r "$fixture/.claude/skills/datadog-query" "$DATADOG_CLI_SKILL_DIR"
 for path in "$TMPDIR"/datadog-cli-install.* "$TMPDIR"/datadog-cli-skill-stage.*; do
     test ! -e "$path"
 done
@@ -103,6 +95,43 @@ for path in "$TMPDIR"/datadog-cli-install.*; do
     test ! -e "$path"
 done
 echo "Failed source build preserves the installed binary and cleans staging: passed"
+
+release="$work_dir/release"
+release_skill="$release/datadog-cli-0.4.0/.claude/skills/datadog-query"
+mkdir -p "$release_skill/references" "$work_dir/release-download"
+printf 'Release skill\n' > "$release_skill/SKILL.md"
+printf 'Release reference\n' > "$release_skill/references/queries.md"
+tar -C "$release" -czf "$release/source.tar.gz" datadog-cli-0.4.0
+tar -C "$INSTALL_DIR" -czf "$release/binary.tar.gz" datadog-cli
+cat > "$work_dir/release-download/curl" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+url="$2"
+output="${4:-${url##*/}}"
+case "$url" in
+    */archive/v0.4.0.tar.gz) cp "$TEST_RELEASE/source.tar.gz" "$output" ;;
+    */releases/download/v0.4.0/*.sha256)
+        if command -v sha256sum >/dev/null; then
+            sha256sum "${output%.sha256}" > "$output"
+        else
+            shasum -a 256 "${output%.sha256}" > "$output"
+        fi
+        ;;
+    */releases/download/v0.4.0/*) cp "$TEST_RELEASE/binary.tar.gz" "$output" ;;
+    *) exit 22 ;;
+esac
+SH
+chmod +x "$work_dir/release-download/curl"
+if ! TEST_RELEASE="$release" DATADOG_CLI_VERSION=0.4.0 PATH="$work_dir/release-download:$PATH" \
+    bash "$fixture/scripts/install.sh" </dev/null > "$work_dir/install.log" 2>&1; then
+    cat "$work_dir/install.log" >&2
+    exit 1
+fi
+diff -r "$release_skill" "$DATADOG_CLI_SKILL_DIR"
+for path in "$TMPDIR"/datadog-cli-install.* "$TMPDIR"/datadog-cli-skill.* "$TMPDIR"/datadog-cli-skill-stage.*; do
+    test ! -e "$path"
+done
+echo "Release install takes every skill file of that release: passed"
 
 mkdir -p "$work_dir/blocked-download"
 cat > "$work_dir/blocked-download/curl" <<'SH'
