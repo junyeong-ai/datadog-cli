@@ -25,7 +25,7 @@ flowchart LR
 curl -fsSL https://raw.githubusercontent.com/junyeong-ai/datadog-cli/main/scripts/install.sh | bash
 
 # 특정 버전
-curl -fsSL https://raw.githubusercontent.com/junyeong-ai/datadog-cli/main/scripts/install.sh | DATADOG_CLI_VERSION=0.13.0 bash
+curl -fsSL https://raw.githubusercontent.com/junyeong-ai/datadog-cli/main/scripts/install.sh | DATADOG_CLI_VERSION=0.14.0 bash
 
 # 소스 빌드 (Rustup과 C 빌드 도구 필요)
 git clone https://github.com/junyeong-ai/datadog-cli

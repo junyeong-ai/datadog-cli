@@ -25,7 +25,7 @@ Look for a dedicated command first, then use `query`, then `mcp`.
 curl -fsSL https://raw.githubusercontent.com/junyeong-ai/datadog-cli/main/scripts/install.sh | bash
 
 # A specific release
-curl -fsSL https://raw.githubusercontent.com/junyeong-ai/datadog-cli/main/scripts/install.sh | DATADOG_CLI_VERSION=0.13.0 bash
+curl -fsSL https://raw.githubusercontent.com/junyeong-ai/datadog-cli/main/scripts/install.sh | DATADOG_CLI_VERSION=0.14.0 bash
 
 # From source (requires Rustup and C build tools)
 git clone https://github.com/junyeong-ai/datadog-cli
