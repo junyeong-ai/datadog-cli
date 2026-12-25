@@ -61,19 +61,6 @@ impl MetricsHandler {
                 }
                 if let Some(ref unit) = s.unit {
                     series_obj.insert("units".to_string(), json!(unit));
-                    if let Some(first_unit) = unit.iter().find(|u| u.is_some())
-                        && let Some(u) = first_unit
-                    {
-                        let mut unit_obj = serde_json::Map::new();
-                        unit_obj.insert("name".to_string(), json!(u.name));
-                        unit_obj.insert("family".to_string(), json!(u.family));
-                        if let Some(ref short_name) = u.short_name
-                            && !short_name.is_empty()
-                        {
-                            unit_obj.insert("short_name".to_string(), json!(short_name));
-                        }
-                        series_obj.insert("unit".to_string(), json!(unit_obj));
-                    }
                 }
 
                 Ok(Value::Object(series_obj))

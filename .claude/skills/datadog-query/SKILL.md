@@ -38,7 +38,7 @@ datadog-cli mcp call TOOL --input '{}'
 - **Exit code 0 can be partial.** Read `.meta.api.status` and `.meta.api.warnings`, also printed on stderr. For `query`, `.meta.result.processing: "unknown"` does not mean complete, and `has_next: true` means more pages exist.
 - **An error is not zero.** A missing index, product, or permission is an access problem. Report it as one.
 - **`--tag-filter` hides tags; it does not select records.** The config can set one, so a missing tag may still exist; `--tag-filter '*'` shows all. Select records in the query.
-- **Units.** `metrics` reports `.units` as numerator and denominator, such as byte and second, with a scale factor; `.unit` is only the first one present.
+- **Units.** `metrics` reports `.units` as numerator and denominator, such as byte and second, with a scale factor.
 - State the time window and scope with each result, and which evidence is a sample, a Datadog analysis, or your own inference. A deployment at the same time is a hypothesis.
 
 ## Output

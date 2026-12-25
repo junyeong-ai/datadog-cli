@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `capabilities list` entries contain `id`, `domains`, `summary`, and `preview`, and with `--all` also `access` and `reason`. Read `method`, `path`, `security`, and `deprecated` from `capabilities show`.
 - Every command with `--from` and `--to` reports the range it queried in `.meta.time_range`, in a form both options accept, so a relative range can be repeated exactly. It replaces `.meta.from` and `.meta.to` of `metrics`, `timeseries`, `scalar`, `logs aggregate`, and `logs timeseries`, and `.meta.context.time_range` of `query`.
 - Metric point timestamps and `last_reported` of `hosts` are RFC3339, such as `2026-01-15T09:00:00+00:00` instead of `2026-01-15 09:00:00 UTC`. A metric point without a time has a null `timestamp` instead of `N/A`.
+- `metrics` no longer reports `.unit`, which repeated only the first of `.units` and lost the denominator of a rate. Read `.units`.
 - Datadog renamed three MCP tools. Call `get_monitor_templates`, `monitor_groups_search`, and `validate_monitor_definition` instead of `get_datadog_monitor_templates`, `search_datadog_monitor_groups`, and `validate_datadog_monitor`.
 
 ### Added
