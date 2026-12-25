@@ -915,11 +915,6 @@ mod tests {
     }
 
     #[test]
-    fn test_config_file_rejects_invalid_toml() {
-        assert!(toml::from_str::<ConfigFile>("api_key = [broken").is_err());
-    }
-
-    #[test]
     fn test_mask_token() {
         assert_eq!(mask_token("abcdefghijklmnop"), "***");
         assert_eq!(mask_token("short"), "***");

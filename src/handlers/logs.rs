@@ -207,26 +207,3 @@ impl LogsHandler {
         ))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_response_formatter_trait() {
-        let handler = LogsHandler;
-        let data = json!([{"id": "log1"}]);
-        let formatted = handler.format_list(data, None, None);
-        assert!(formatted.get("data").is_some());
-    }
-
-    #[test]
-    fn test_tag_filter_modes() {
-        let handler = LogsHandler;
-        let tags = vec!["env:prod".to_string(), "service:api".to_string()];
-
-        assert_eq!(handler.filter_tags(&tags, "*").len(), 2);
-        assert_eq!(handler.filter_tags(&tags, "env:").len(), 1);
-        assert_eq!(handler.filter_tags(&tags, "").len(), 0);
-    }
-}

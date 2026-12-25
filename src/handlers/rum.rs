@@ -4,15 +4,13 @@ use serde_json::{Value, json};
 use crate::cli::RumArgs;
 use crate::datadog::{DatadogClient, SearchParams};
 use crate::error::Result;
-use crate::handlers::common::{
-    DEFAULT_STACK_TRACE_LINES, ResponseFilter, ResponseFormatter, TagFilter,
-};
+use crate::handlers::common::{DEFAULT_STACK_TRACE_LINES, ResponseFormatter, TagFilter};
 use crate::pagination::PaginationInfo;
+use crate::utils::truncate_stack_trace;
 
 pub struct RumHandler;
 
 impl TagFilter for RumHandler {}
-impl ResponseFilter for RumHandler {}
 impl ResponseFormatter for RumHandler {}
 
 impl RumHandler {
@@ -71,8 +69,7 @@ impl RumHandler {
                             .and_then(|error| error.get_mut("stack"))
                         && let Some(text) = stack.as_str()
                     {
-                        *stack =
-                            json!(handler.truncate_stack_trace(text, DEFAULT_STACK_TRACE_LINES));
+                        *stack = json!(truncate_stack_trace(text, DEFAULT_STACK_TRACE_LINES));
                     }
                     entry["attributes"] = attributes;
                 }
@@ -102,20 +99,5 @@ impl RumHandler {
             }),
             response.meta.map(serde_json::to_value).transpose()?,
         ))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_tag_filter_trait() {
-        let handler = RumHandler;
-        let tags = vec!["env:prod".to_string(), "service:web".to_string()];
-
-        assert_eq!(handler.filter_tags(&tags, "*").len(), 2);
-        assert_eq!(handler.filter_tags(&tags, "env:").len(), 1);
-        assert_eq!(handler.filter_tags(&tags, "").len(), 0);
     }
 }

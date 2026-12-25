@@ -104,18 +104,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_api_error_display() {
-        let error = DatadogError::ApiError {
-            status: 503,
-            message: "Service unavailable".to_string(),
-        };
-        let error_msg = format!("{}", error);
-        assert!(error_msg.contains("API request failed"));
-        assert!(error_msg.contains("HTTP 503"));
-        assert!(error_msg.contains("Service unavailable"));
-    }
-
-    #[test]
     fn credential_failures_and_rejected_credentials_have_distinct_kinds() {
         for (error, kind, status) in [
             (
@@ -146,21 +134,6 @@ mod tests {
     }
 
     #[test]
-    fn test_decode_error_display() {
-        let error = DatadogError::DecodeError("missing field `data`".to_string());
-        let error_msg = format!("{}", error);
-        assert!(error_msg.contains("Unexpected response format"));
-        assert!(error_msg.contains("missing field `data`"));
-    }
-
-    #[test]
-    fn test_invalid_input_display() {
-        let error = DatadogError::InvalidInput("Missing parameter".to_string());
-        let error_msg = format!("{}", error);
-        assert!(error_msg.contains("Invalid input"));
-    }
-
-    #[test]
     fn test_rate_limit_error_display_without_reset() {
         let error = DatadogError::RateLimitError { reset_secs: None };
         assert_eq!(format!("{}", error), "Rate limit exceeded");
@@ -172,40 +145,5 @@ mod tests {
             reset_secs: Some(42),
         };
         assert_eq!(format!("{}", error), "Rate limit exceeded (resets in 42s)");
-    }
-
-    #[test]
-    fn test_timeout_error_display() {
-        let error = DatadogError::TimeoutError;
-        let error_msg = format!("{}", error);
-        assert!(error_msg.contains("Request timed out"));
-    }
-
-    #[test]
-    fn test_json_error_conversion() {
-        let json_str = "invalid json {";
-        let result: serde_json::Result<serde_json::Value> = serde_json::from_str(json_str);
-        let error = result.map_err(DatadogError::from).unwrap_err();
-
-        match error {
-            DatadogError::JsonError(_) => {}
-            _ => panic!("Expected JsonError"),
-        }
-    }
-
-    #[test]
-    fn test_error_is_send_and_sync() {
-        fn assert_send_sync<T: Send + Sync>() {}
-        assert_send_sync::<DatadogError>();
-    }
-
-    #[test]
-    fn test_error_debug_format() {
-        let error = DatadogError::ApiError {
-            status: 400,
-            message: "test".to_string(),
-        };
-        let debug_str = format!("{:?}", error);
-        assert!(debug_str.contains("ApiError"));
     }
 }

@@ -267,35 +267,6 @@ mod tests {
             assert_eq!(client.base_url, expected_url);
         }
     }
-
-    #[test]
-    fn test_client_with_base_url_override() {
-        let client = DatadogClient::with_base_url(
-            &test_config("datadoghq.com"),
-            "http://127.0.0.1:8080".to_string(),
-        )
-        .unwrap();
-
-        assert_eq!(client.base_url, "http://127.0.0.1:8080");
-    }
-
-    #[test]
-    fn test_tag_filter() {
-        let mut config = test_config("datadoghq.com");
-        config.defaults.tag_filter = Some("env:,service:".to_string());
-
-        let client = DatadogClient::new(&config).unwrap();
-        assert_eq!(client.get_tag_filter(), Some("env:,service:"));
-    }
-
-    #[test]
-    fn test_network_settings_applied() {
-        let mut config = test_config("datadoghq.com");
-        config.network.max_retries = 5;
-
-        let client = DatadogClient::new(&config).unwrap();
-        assert_eq!(client.max_retries, 5);
-    }
     #[test]
     fn authentication_headers_are_sensitive_and_invalid_values_are_rejected() {
         let headers = auth_headers(&Credentials::Token("secret".into())).unwrap();

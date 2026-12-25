@@ -4,15 +4,13 @@ use serde_json::{Value, json};
 use crate::cli::SpansArgs;
 use crate::datadog::{DatadogClient, SearchParams};
 use crate::error::Result;
-use crate::handlers::common::{
-    DEFAULT_STACK_TRACE_LINES, ResponseFilter, ResponseFormatter, TagFilter,
-};
+use crate::handlers::common::{DEFAULT_STACK_TRACE_LINES, ResponseFormatter, TagFilter};
 use crate::pagination::PaginationInfo;
+use crate::utils::truncate_stack_trace;
 
 pub struct SpansHandler;
 
 impl TagFilter for SpansHandler {}
-impl ResponseFilter for SpansHandler {}
 impl ResponseFormatter for SpansHandler {}
 
 impl SpansHandler {
@@ -72,8 +70,7 @@ impl SpansHandler {
                         && let Some(stack_str) = stack.as_str()
                         && !args.full_stack_trace
                     {
-                        let truncated =
-                            handler.truncate_stack_trace(stack_str, DEFAULT_STACK_TRACE_LINES);
+                        let truncated = truncate_stack_trace(stack_str, DEFAULT_STACK_TRACE_LINES);
                         *stack = Value::String(truncated);
                     }
                 }
