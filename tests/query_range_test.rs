@@ -10,7 +10,6 @@ fn one_reference_instant_is_encoded_only_at_reviewed_time_fields() {
     let mut seconds = json!({"query":{"limit":1}});
     let scope = apply_time_range(
         &mut seconds,
-        "cloud-network-monitoring",
         "v2.GetAggregatedDns",
         Some(TimeExpr::Ago(3600)),
         None,
@@ -24,7 +23,6 @@ fn one_reference_instant_is_encoded_only_at_reviewed_time_fields() {
     let mut milliseconds = json!({"body":{"data":{"type":"timeseries_request","attributes":{"queries":[{"data_source":"metrics","query":"avg:system.cpu.user{*}","name":"a"}]}}}});
     apply_time_range(
         &mut milliseconds,
-        "metrics",
         "v2.QueryTimeseriesData",
         Some(TimeExpr::Ago(3600)),
         Some(TimeExpr::Ago(0)),
@@ -39,11 +37,10 @@ fn one_reference_instant_is_encoded_only_at_reviewed_time_fields() {
         milliseconds["body"]["data"]["attributes"]["queries"][0]["query"],
         "avg:system.cpu.user{*}"
     );
-    PreparedQuery::prepare("metrics", "v2.QueryTimeseriesData", &milliseconds, None).unwrap();
+    PreparedQuery::prepare("v2.QueryTimeseriesData", &milliseconds, None).unwrap();
     let mut iso = json!({"body":{"filter":{"query":"service:api"},"page":{"limit":1}}});
     apply_time_range(
         &mut iso,
-        "ci-visibility-pipelines",
         "v2.SearchCIAppPipelineEvents",
         Some(TimeExpr::Ago(3600)),
         None,
@@ -52,13 +49,7 @@ fn one_reference_instant_is_encoded_only_at_reviewed_time_fields() {
     .unwrap();
     assert_eq!(iso["body"]["filter"]["from"], "2026-10-18T23:00:00+00:00");
     assert_eq!(iso["body"]["filter"]["query"], "service:api");
-    PreparedQuery::prepare(
-        "ci-visibility-pipelines",
-        "v2.SearchCIAppPipelineEvents",
-        &iso,
-        None,
-    )
-    .unwrap();
+    PreparedQuery::prepare("v2.SearchCIAppPipelineEvents", &iso, None).unwrap();
 }
 
 #[test]
@@ -68,7 +59,6 @@ fn range_flags_reject_conflicts_unsupported_mappings_and_reversed_bounds() {
     assert!(
         apply_time_range(
             &mut input,
-            "cloud-network-monitoring",
             "v2.GetAggregatedDns",
             Some(TimeExpr::Ago(3600)),
             None,
@@ -79,7 +69,6 @@ fn range_flags_reject_conflicts_unsupported_mappings_and_reversed_bounds() {
     assert!(
         apply_time_range(
             &mut json!({}),
-            "teams",
             "v2.ListTeams",
             Some(TimeExpr::Ago(3600)),
             None,
@@ -90,7 +79,6 @@ fn range_flags_reject_conflicts_unsupported_mappings_and_reversed_bounds() {
     assert!(
         apply_time_range(
             &mut json!({}),
-            "cloud-network-monitoring",
             "v2.GetAggregatedDns",
             Some(TimeExpr::Ago(0)),
             Some(TimeExpr::Ago(3600)),
@@ -101,7 +89,6 @@ fn range_flags_reject_conflicts_unsupported_mappings_and_reversed_bounds() {
     assert!(
         apply_time_range(
             &mut json!({}),
-            "cloud-network-monitoring",
             "v2.GetAggregatedDns",
             None,
             Some(TimeExpr::Ago(0)),
@@ -114,16 +101,12 @@ fn range_flags_reject_conflicts_unsupported_mappings_and_reversed_bounds() {
 #[test]
 fn llm_search_filter_modes_are_enforced_in_both_official_request_envelopes() {
     let catalog = Catalog::load().unwrap();
-    let search = catalog
-        .query("agent-observability", "v2.SearchLLMObsSpans")
-        .unwrap();
+    let search = catalog.query("v2.SearchLLMObsSpans").unwrap();
     let mut input = json!({"body":{"data":{"type":"spans","attributes":{"filter":{"ml_app":"chat","span_kind":"llm"}}}}});
     assert!(catalog.validate_input(search, &input).is_ok());
     input["body"]["data"]["attributes"]["filter"]["query"] = json!("@ml_app:chat");
     assert!(catalog.validate_input(search, &input).is_err());
-    let list = catalog
-        .query("agent-observability", "v2.ListLLMObsSpans")
-        .unwrap();
+    let list = catalog.query("v2.ListLLMObsSpans").unwrap();
     assert!(
         catalog
             .validate_input(

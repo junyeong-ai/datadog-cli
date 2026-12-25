@@ -91,13 +91,13 @@ Use absolute times to compare results or read several pages. A relative time mov
 | --- | --- | --- |
 | 1. Find | `capabilities list --search container` | `mcp list --search kafka` |
 | 2. Check the input | `capabilities show v2.ListContainers` | `mcp show TOOL` |
-| 3. Run | `query containers v2.ListContainers` | `mcp call TOOL --input '{}'` |
+| 3. Run | `query v2.ListContainers` | `mcp call TOOL --input '{}'` |
 
 `capabilities` and `mcp list` work without credentials. Input is JSON.
 
 ```bash
-datadog-cli query metrics v1.GetMetricMetadata --input '{"path":{"metric_name":"system.cpu.user"}}'
-datadog-cli query ci-visibility-pipelines v2.SearchCIAppPipelineEvents --from 1h --max-pages 3
+datadog-cli query v1.GetMetricMetadata --input '{"path":{"metric_name":"system.cpu.user"}}'
+datadog-cli query v2.SearchCIAppPipelineEvents --from 1h --max-pages 3
 ```
 
 - For `query`, `.data` is the original API response. Dedicated commands reshape theirs, so their `jq` paths differ.

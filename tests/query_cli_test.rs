@@ -42,7 +42,6 @@ fn discovery_and_invalid_inputs_do_not_load_credentials_or_site_configuration() 
             "--error-format",
             "json",
             "query",
-            "teams",
             "v2.ListTeams",
             "--input",
             r#"{"query":{"page[size]":"sensitive-value"}}"#,
@@ -109,7 +108,9 @@ fn mcp_discovery_is_offline_and_unreviewed_tools_are_rejected_before_authenticat
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("individually reviewed"));
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("not a reviewed read or analysis tool")
+    );
     let output = Command::new(binary)
         .args([
             "--site",
@@ -128,6 +129,48 @@ fn mcp_discovery_is_offline_and_unreviewed_tools_are_rejected_before_authenticat
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("not supported on this site"));
+}
+
+#[test]
+fn mistyped_names_and_empty_searches_say_where_to_look() {
+    let run = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_datadog-cli"))
+            .args(args)
+            .output()
+            .unwrap();
+        (
+            output.status.code(),
+            String::from_utf8(output.stderr).unwrap(),
+        )
+    };
+    for (args, suggestion) in [
+        (
+            &["query", "v2.GetRumConfig"][..],
+            "closest: v2.GetRUMConfig",
+        ),
+        (
+            &["capabilities", "list", "--domain", "oncall"],
+            "closest: on-call",
+        ),
+        (
+            &["mcp", "show", "get_datadog_monitor_templates"],
+            "closest: get_monitor_templates",
+        ),
+    ] {
+        let (code, stderr) = run(args);
+        assert_eq!(code, Some(1));
+        assert!(stderr.contains(suggestion), "{stderr}");
+    }
+    for (command, other) in [("capabilities", "mcp"), ("mcp", "capabilities")] {
+        let (code, stderr) = run(&[command, "list", "--search", "nonexistent-product"]);
+        assert_eq!(code, Some(0));
+        assert!(
+            stderr.contains(&format!("{other} list --search")),
+            "{stderr}"
+        );
+    }
+    let (_, stderr) = run(&["capabilities", "list", "--search", "monitors"]);
+    assert!(stderr.is_empty(), "{stderr}");
 }
 
 #[test]

@@ -19,7 +19,7 @@ pub enum CapabilitiesAction {
         all: bool,
         #[arg(
             long,
-            help = "Literal case-insensitive text in the operation ID or summary"
+            help = "Words to find in the operation ID, summary, description, or domain; all must occur"
         )]
         search: Option<String>,
         #[arg(long, default_value = "0", help = super::OFFSET_HELP)]
@@ -29,7 +29,7 @@ pub enum CapabilitiesAction {
     },
     #[command(about = "Describe an operation, including its offline JSON input schema")]
     Show {
-        #[arg(help = "Version-qualified operation ID, for example v2.SearchCIAppPipelineEvents")]
+        #[arg(help = "Operation ID from capabilities list, for example v2.ListContainers")]
         operation: String,
         #[arg(
             long,

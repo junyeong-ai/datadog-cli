@@ -122,7 +122,7 @@ Usage: datadog-cli mcp list [OPTIONS]
 
 Options:
       --toolset <TOOLSET>  Reviewed toolset name, for example dbm
-      --search <SEARCH>    Literal case-insensitive text in tool names and descriptions
+      --search <SEARCH>    Words to find in the tool name, toolset, or description; all must occur
       --offset <OFFSET>    Records to skip; continue with .pagination.next_offset [default: 0]
       --limit <LIMIT>      Results per page (max 200) [default: 25]
   -h, --help               Print help
@@ -168,11 +168,10 @@ Options:
 ```text
 Execute a reviewed API query with offline schema validation
 
-Usage: datadog-cli query [OPTIONS] <DOMAIN> <OPERATION>
+Usage: datadog-cli query [OPTIONS] <OPERATION>
 
 Arguments:
-  <DOMAIN>     Exact domain ID from capabilities domains
-  <OPERATION>  Version-qualified operation ID from capabilities list
+  <OPERATION>  Operation ID from capabilities list, for example v2.ListContainers
 
 Options:
       --input <INPUT>          JSON request envelope, @FILE, or - for stdin; keys: path, query, headers, body
@@ -227,7 +226,7 @@ Usage: datadog-cli capabilities list [OPTIONS]
 Options:
       --domain <DOMAIN>  Exact domain ID from capabilities domains
       --all              Include excluded operations and their reasons
-      --search <SEARCH>  Literal case-insensitive text in the operation ID or summary
+      --search <SEARCH>  Words to find in the operation ID, summary, description, or domain; all must occur
       --offset <OFFSET>  Records to skip; continue with .pagination.next_offset [default: 0]
       --limit <LIMIT>    Results per page (max 200) [default: 25]
   -h, --help             Print help
@@ -241,7 +240,7 @@ Describe an operation, including its offline JSON input schema
 Usage: datadog-cli capabilities show [OPTIONS] <OPERATION>
 
 Arguments:
-  <OPERATION>  Version-qualified operation ID, for example v2.SearchCIAppPipelineEvents
+  <OPERATION>  Operation ID from capabilities list, for example v2.ListContainers
 
 Options:
       --response-schema  Include complete response schemas; large products can have large schemas

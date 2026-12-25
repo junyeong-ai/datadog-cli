@@ -640,23 +640,13 @@ pub async fn run(cli: Cli) -> Result<()> {
     }
     if let Command::Query(ref args) = cli.command {
         let mut input = crate::query::read_input(args.input.as_deref()).await?;
-        let scope = crate::query::apply_time_range(
-            &mut input,
-            &args.domain,
-            &args.operation,
-            args.from,
-            args.to,
-            now,
-        )?;
-        let prepared = crate::query::PreparedQuery::prepare(
-            &args.domain,
-            &args.operation,
-            &input,
-            args.output.clone(),
-        )?
-        .with_time_scope(scope)
-        .with_selection(&args.select)?
-        .with_collection(args.max_pages, args.wait)?;
+        let scope =
+            crate::query::apply_time_range(&mut input, &args.operation, args.from, args.to, now)?;
+        let prepared =
+            crate::query::PreparedQuery::prepare(&args.operation, &input, args.output.clone())?
+                .with_time_scope(scope)
+                .with_selection(&args.select)?
+                .with_collection(args.max_pages, args.wait)?;
         let duration = std::time::Duration::from_secs(args.deadline);
         let (result, format) = tokio::time::timeout(duration, async {
             let started = std::time::Instant::now();
@@ -685,6 +675,15 @@ pub async fn run(cli: Cli) -> Result<()> {
         let data = discovery::execute(action)?;
         let format = output::Format::from_str(cli.format.as_deref().unwrap_or("json"))
             .map_err(crate::error::DatadogError::InvalidInput)?;
+        if let discovery::CapabilitiesAction::List {
+            search: Some(_), ..
+        } = action
+        {
+            output::print_empty_search(
+                &data,
+                "mcp list --search, or --all for excluded operations",
+            )?;
+        }
         return output::print(&data, &format).map_err(Into::into);
     }
     if let Command::Config { ref action } = cli.command {

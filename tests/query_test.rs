@@ -37,7 +37,7 @@ async fn optional_metric_metadata_accepts_null_without_accepting_invalid_types()
         .expect(1)
         .mount(&server)
         .await;
-    let result = conforming(&server, "metrics", "v1.GetMetricMetadata", input.clone()).await;
+    let result = conforming(&server, "v1.GetMetricMetadata", input.clone()).await;
     assert!(result["data"]["per_unit"].is_null());
     server.reset().await;
     Mock::given(method("GET"))
@@ -46,7 +46,7 @@ async fn optional_metric_metadata_accepts_null_without_accepting_invalid_types()
         .expect(1)
         .mount(&server)
         .await;
-    deviations(&server, "metrics", "v1.GetMetricMetadata", input).await;
+    deviations(&server, "v1.GetMetricMetadata", input).await;
 }
 
 #[tokio::test]
@@ -59,7 +59,7 @@ async fn monitor_notify_by_accepts_null_without_accepting_other_types() {
         .expect(1)
         .mount(&server)
         .await;
-    let result = conforming(&server, "monitors", "v1.ListMonitors", json!({})).await;
+    let result = conforming(&server, "v1.ListMonitors", json!({})).await;
     assert!(result["data"][0]["options"]["notify_by"].is_null());
     server.reset().await;
     Mock::given(method("GET"))
@@ -68,16 +68,11 @@ async fn monitor_notify_by_accepts_null_without_accepting_other_types() {
         .expect(1)
         .mount(&server)
         .await;
-    deviations(&server, "monitors", "v1.ListMonitors", json!({})).await;
+    deviations(&server, "v1.ListMonitors", json!({})).await;
 }
 
-async fn execute(
-    server: &MockServer,
-    domain: &str,
-    id: &str,
-    input: Value,
-) -> datadog_cli::Result<Value> {
-    PreparedQuery::prepare(domain, id, &input, None)?
+async fn execute(server: &MockServer, id: &str, input: Value) -> datadog_cli::Result<Value> {
+    PreparedQuery::prepare(id, &input, None)?
         .execute(
             &client(server),
             "datadoghq.com",
@@ -88,15 +83,15 @@ async fn execute(
         .await
 }
 
-async fn conforming(server: &MockServer, domain: &str, id: &str, input: Value) -> Value {
-    let result = execute(server, domain, id, input).await.unwrap();
+async fn conforming(server: &MockServer, id: &str, input: Value) -> Value {
+    let result = execute(server, id, input).await.unwrap();
     assert_eq!(result["meta"]["result"]["schema_violations"], json!([]));
     result
 }
 
 /// Deviating responses are returned intact with their schema violations.
-async fn deviations(server: &MockServer, domain: &str, id: &str, input: Value) -> Vec<Value> {
-    let result = execute(server, domain, id, input).await.unwrap();
+async fn deviations(server: &MockServer, id: &str, input: Value) -> Vec<Value> {
+    let result = execute(server, id, input).await.unwrap();
     let violations = result["meta"]["result"]["schema_violations"]
         .as_array()
         .unwrap()
@@ -125,7 +120,6 @@ async fn ci_search_preserves_attributes_and_api_metadata() {
         .await;
     let result = execute(
         &server,
-        "ci-visibility-pipelines",
         "v2.SearchCIAppPipelineEvents",
         json!({"body":body}),
     )
@@ -153,7 +147,6 @@ async fn declared_array_serialization_and_encoded_paths_reach_only_the_selected_
         .await;
     execute(
         &server,
-        "teams",
         "v2.ListTeams",
         json!({"query":{"fields[team]":["name","handle"]}}),
     )
@@ -167,7 +160,6 @@ async fn declared_array_serialization_and_encoded_paths_reach_only_the_selected_
         .await;
     execute(
         &server,
-        "metrics",
         "v1.GetMetricMetadata",
         json!({"path":{"metric_name":"a/b?token=x"}}),
     )
@@ -177,7 +169,6 @@ async fn declared_array_serialization_and_encoded_paths_reach_only_the_selected_
     assert!(requests[1].url.query().is_none());
     assert!(
         PreparedQuery::prepare(
-            "metrics",
             "v1.GetMetricMetadata",
             &json!({"path":{"metric_name":".."}}),
             None
@@ -191,7 +182,6 @@ async fn response_limits_and_request_limits_are_observable_errors() {
     let server = MockServer::start().await;
     assert!(
         PreparedQuery::prepare(
-            "containers",
             "v2.ListContainers",
             &json!({"query":{"unknown":"secret-value"}}),
             None
@@ -206,8 +196,7 @@ async fn response_limits_and_request_limits_are_observable_errors() {
         .expect(1)
         .mount(&server)
         .await;
-    let prepared =
-        PreparedQuery::prepare("containers", "v2.ListContainers", &json!({}), None).unwrap();
+    let prepared = PreparedQuery::prepare("v2.ListContainers", &json!({}), None).unwrap();
     let error = prepared
         .execute(
             &client(&server),
@@ -253,7 +242,7 @@ async fn query_network_timeout_respects_execution_deadline_without_overflow() {
             server.uri(),
         )
         .unwrap();
-        let result = PreparedQuery::prepare("containers", "v2.ListContainers", &json!({}), None)
+        let result = PreparedQuery::prepare("v2.ListContainers", &json!({}), None)
             .unwrap()
             .execute(&client, "datadoghq.com", Duration::from_secs(3), 4096, 1)
             .await;
@@ -275,8 +264,7 @@ async fn query_deadlines_include_retry_wait_and_denials_never_retry() {
         .expect(1)
         .mount(&server)
         .await;
-    let prepared =
-        PreparedQuery::prepare("containers", "v2.ListContainers", &json!({}), None).unwrap();
+    let prepared = PreparedQuery::prepare("v2.ListContainers", &json!({}), None).unwrap();
     assert!(matches!(
         prepared
             .execute(
@@ -300,7 +288,7 @@ async fn query_deadlines_include_retry_wait_and_denials_never_retry() {
         .mount(&server)
         .await;
     assert!(matches!(
-        execute(&server, "containers", "v2.ListContainers", json!({}))
+        execute(&server, "v2.ListContainers", json!({}))
             .await
             .unwrap_err(),
         DatadogError::PermissionDenied(_)
@@ -318,7 +306,7 @@ async fn query_submissions_are_not_retried_and_api_call_budgets_bound_search_ret
         .await;
     let input = json!({"body":{"data":{"type":"ddsql_query_request","attributes":{"query":"SELECT 1","time":{"from_timestamp":1,"to_timestamp":2}}}}});
     assert!(matches!(
-        execute(&server, "ddsql", "v2.ExecuteDdsqlTabularQuery", input)
+        execute(&server, "v2.ExecuteDdsqlTabularQuery", input)
             .await
             .unwrap_err(),
         DatadogError::ApiError { status: 503, .. }
@@ -330,8 +318,7 @@ async fn query_submissions_are_not_retried_and_api_call_budgets_bound_search_ret
         .expect(1)
         .mount(&server)
         .await;
-    let prepared =
-        PreparedQuery::prepare("containers", "v2.ListContainers", &json!({}), None).unwrap();
+    let prepared = PreparedQuery::prepare("v2.ListContainers", &json!({}), None).unwrap();
     assert!(matches!(
         prepared
             .execute(
@@ -360,7 +347,7 @@ async fn successful_http_reports_processing_errors_and_schema_deviations() {
         .await;
     let input = json!({"body":{"data":{"type":"scalar_request","attributes":{"from":1,"to":2,"queries":[{"data_source":"metrics","query":"bad","name":"a","aggregator":"avg"}]}}}});
     assert!(matches!(
-        execute(&server, "metrics", "v2.QueryScalarData", input)
+        execute(&server, "v2.QueryScalarData", input)
             .await
             .unwrap_err(),
         DatadogError::QueryError(_)
@@ -383,7 +370,7 @@ async fn successful_http_reports_processing_errors_and_schema_deviations() {
             .expect(1)
             .mount(&server)
             .await;
-        let result = execute(&server, "metrics", "v1.QueryMetrics", input.clone()).await;
+        let result = execute(&server, "v1.QueryMetrics", input.clone()).await;
         if failed {
             assert!(matches!(result.unwrap_err(), DatadogError::QueryError(_)));
         } else {
@@ -396,7 +383,7 @@ async fn successful_http_reports_processing_errors_and_schema_deviations() {
         .expect(1)
         .mount(&server)
         .await;
-    let result = execute(&server, "containers", "v2.ListContainers", json!({}))
+    let result = execute(&server, "v2.ListContainers", json!({}))
         .await
         .unwrap();
     assert_eq!(result["data"], json!({"data":"invalid"}));
@@ -413,7 +400,7 @@ async fn successful_http_reports_processing_errors_and_schema_deviations() {
         .expect(1)
         .mount(&server)
         .await;
-    let result = execute(&server, "logs", "v2.ListLogs", json!({"body":{}}))
+    let result = execute(&server, "v2.ListLogs", json!({"body":{}}))
         .await
         .unwrap();
     assert_eq!(result["meta"]["result"]["processing"], "unknown");
@@ -429,21 +416,13 @@ async fn conditional_reads_are_not_empty_resources_and_downloads_preserve_bytes(
         .expect(1)
         .mount(&server)
         .await;
-    let result = execute(&server,"csm-ownership","v2.GetOwnershipInference",json!({"path":{"resource_id":"resource","owner_type":"team"},"headers":{"If-None-Match":"\"version-1\""}})).await.unwrap();
+    let result = execute(&server,"v2.GetOwnershipInference",json!({"path":{"resource_id":"resource","owner_type":"team"},"headers":{"If-None-Match":"\"version-1\""}})).await.unwrap();
     assert!(result["data"].is_null());
     assert_eq!(result["meta"]["result"]["not_modified"], true);
     let directory = tempfile::tempdir().unwrap();
     let output = directory.path().join("records.csv");
     let input = json!({"path":{"project_id":"project","dataset_id":"dataset"}});
-    assert!(
-        PreparedQuery::prepare(
-            "agent-observability",
-            "v2.ExportLLMObsDataset",
-            &input,
-            None
-        )
-        .is_err()
-    );
+    assert!(PreparedQuery::prepare("v2.ExportLLMObsDataset", &input, None).is_err());
     Mock::given(method("GET"))
         .and(path("/api/v2/llm-obs/v1/project/datasets/dataset/export"))
         .respond_with(
@@ -454,13 +433,8 @@ async fn conditional_reads_are_not_empty_resources_and_downloads_preserve_bytes(
         .expect(1)
         .mount(&server)
         .await;
-    let prepared = PreparedQuery::prepare(
-        "agent-observability",
-        "v2.ExportLLMObsDataset",
-        &input,
-        Some(output.clone()),
-    )
-    .unwrap();
+    let prepared =
+        PreparedQuery::prepare("v2.ExportLLMObsDataset", &input, Some(output.clone())).unwrap();
     prepared
         .execute(
             &client(&server),
@@ -472,15 +446,7 @@ async fn conditional_reads_are_not_empty_resources_and_downloads_preserve_bytes(
         .await
         .unwrap();
     assert_eq!(std::fs::read(&output).unwrap(), b"name,value\nitem,1\n");
-    assert!(
-        PreparedQuery::prepare(
-            "agent-observability",
-            "v2.ExportLLMObsDataset",
-            &input,
-            Some(output)
-        )
-        .is_err()
-    );
+    assert!(PreparedQuery::prepare("v2.ExportLLMObsDataset", &input, Some(output)).is_err());
 }
 
 #[tokio::test]
@@ -490,7 +456,7 @@ async fn explicit_projection_preserves_partial_query_metadata_and_rejects_missin
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data":[],"meta":{"status":"timeout","warnings":[{"code":"partial","detail":"Query timed out"}]}})))
         .expect(2).mount(&server).await;
     let input = json!({"body":{"filter":{"query":"service:api"},"page":{"limit":1}}});
-    let prepared = PreparedQuery::prepare("logs", "v2.ListLogs", &input, None)
+    let prepared = PreparedQuery::prepare("v2.ListLogs", &input, None)
         .unwrap()
         .with_selection(&["/data".into()])
         .unwrap();
@@ -507,7 +473,7 @@ async fn explicit_projection_preserves_partial_query_metadata_and_rejects_missin
     assert_eq!(result["data"]["/data"], json!([]));
     assert_eq!(result["meta"]["result"]["processing"], "partial");
     assert_eq!(result["meta"]["api"]["warnings"][0]["code"], "partial");
-    let prepared = PreparedQuery::prepare("logs", "v2.ListLogs", &input, None)
+    let prepared = PreparedQuery::prepare("v2.ListLogs", &input, None)
         .unwrap()
         .with_selection(&["/missing".into()])
         .unwrap();
@@ -525,7 +491,7 @@ async fn explicit_projection_preserves_partial_query_metadata_and_rejects_missin
         DatadogError::QueryError(_)
     ));
     assert!(
-        PreparedQuery::prepare("logs", "v2.ListLogs", &input, None)
+        PreparedQuery::prepare("v2.ListLogs", &input, None)
             .unwrap()
             .with_selection(&["/bad~2escape".into()])
             .is_err()
@@ -552,7 +518,7 @@ async fn cursor_collection_preserves_pages_fixed_scope_and_partial_status() {
         .expect(1)
         .mount(&server)
         .await;
-    let result = PreparedQuery::prepare("logs", "v2.ListLogs", &input, None)
+    let result = PreparedQuery::prepare("v2.ListLogs", &input, None)
         .unwrap()
         .with_collection(2, false)
         .unwrap()
@@ -593,7 +559,7 @@ async fn cursor_collection_preserves_pages_fixed_scope_and_partial_status() {
         .mount(&server)
         .await;
     assert!(matches!(
-        execute(&server, "logs", "v2.ListLogs", input.clone())
+        execute(&server, "v2.ListLogs", input.clone())
             .await
             .unwrap_err(),
         DatadogError::DecodeError(_)
@@ -607,20 +573,19 @@ async fn cursor_collection_preserves_pages_fixed_scope_and_partial_status() {
         .mount(&server)
         .await;
     assert!(matches!(
-        execute(&server, "logs", "v2.ListLogs", input.clone())
+        execute(&server, "v2.ListLogs", input.clone())
             .await
             .unwrap_err(),
         DatadogError::DecodeError(_)
     ));
     assert!(
-        PreparedQuery::prepare("logs", "v2.ListLogs", &json!({}), None)
+        PreparedQuery::prepare("v2.ListLogs", &json!({}), None)
             .unwrap()
             .with_collection(2, false)
             .is_err()
     );
     assert!(
         PreparedQuery::prepare(
-            "logs",
             "v2.ListLogs",
             &json!({"body":{"filter":{"from":"now-1h","to":"now"}}}),
             None
@@ -642,7 +607,7 @@ async fn cursor_page_limit_and_repeated_cursor_do_not_claim_exhaustion() {
         )
         .mount(&server)
         .await;
-    let prepared = PreparedQuery::prepare("containers", "v2.ListContainers", &json!({}), None)
+    let prepared = PreparedQuery::prepare("v2.ListContainers", &json!({}), None)
         .unwrap()
         .with_collection(2, false)
         .unwrap();
@@ -706,7 +671,7 @@ async fn ddsql_wait_polls_without_resubmitting_and_validates_column_alignment() 
         .and(body_json(json!({"data":{"type":"ddsql_query_fetch_request","attributes":{"query_id":"opaque-job"}}})))
         .respond_with(ResponseTemplate::new(200).set_body_json(response(json!({"state":"completed","columns":[{"name":"one","type":"BIGINT","values":[1]}]}))))
         .expect(1).mount(&server).await;
-    let prepared=PreparedQuery::prepare("ddsql","v2.ExecuteDdsqlTabularQuery",&json!({"body":{"data":{"type":"ddsql_query_request","attributes":{"query":"SELECT 1","time":{"from_timestamp":0,"to_timestamp":1},"row_limit":1}}}}),None).unwrap().with_collection(1,true).unwrap();
+    let prepared=PreparedQuery::prepare("v2.ExecuteDdsqlTabularQuery",&json!({"body":{"data":{"type":"ddsql_query_request","attributes":{"query":"SELECT 1","time":{"from_timestamp":0,"to_timestamp":1},"row_limit":1}}}}),None).unwrap().with_collection(1,true).unwrap();
     let result = prepared
         .execute(
             &client(&server),
@@ -749,7 +714,7 @@ async fn current_user_organization_null_fields_preserve_relationships_and_reject
         .respond_with(ResponseTemplate::new(200).set_body_json(response.clone()))
         .mount(&server)
         .await;
-    let result = conforming(&server, "users", "v2.GetCurrentUser", json!({})).await;
+    let result = conforming(&server, "v2.GetCurrentUser", json!({})).await;
     assert_eq!(
         result["data"]["included"][0]["attributes"]["name"],
         "Example"
@@ -762,7 +727,7 @@ async fn current_user_organization_null_fields_preserve_relationships_and_reject
         .respond_with(ResponseTemplate::new(200).set_body_json(invalid))
         .mount(&server)
         .await;
-    deviations(&server, "users", "v2.GetCurrentUser", json!({})).await;
+    deviations(&server, "v2.GetCurrentUser", json!({})).await;
 }
 
 #[tokio::test]
@@ -791,7 +756,7 @@ async fn sentinel_response_omits_write_only_fields_without_relaxing_required_res
             .mount(&server)
             .await;
         assert_eq!(
-            conforming(&server, "logs-custom-destinations", id, input.clone()).await["data"],
+            conforming(&server, id, input.clone()).await["data"],
             response
         );
         server.reset().await;
@@ -811,15 +776,14 @@ async fn sentinel_response_omits_write_only_fields_without_relaxing_required_res
             .expect(1)
             .mount(&server)
             .await;
-        deviations(&server, "logs-custom-destinations", id, input).await;
+        deviations(&server, id, input).await;
     }
 }
 
 #[tokio::test]
 async fn nullable_references_and_compositions_preserve_null_and_reject_invalid_values() {
-    for (domain, operation, endpoint, input, response, pointer) in [
+    for (operation, endpoint, input, response, pointer) in [
         (
-            "dashboards",
             "v1.GetDashboard",
             "/api/v1/dashboard/dashboard-1",
             json!({"path":{"dashboard_id":"dashboard-1"}}),
@@ -827,7 +791,6 @@ async fn nullable_references_and_compositions_preserve_null_and_reject_invalid_v
             "/default_timeframe",
         ),
         (
-            "static-analysis",
             "v2.GetCustomRule",
             "/api/v2/static-analysis/custom/rulesets/ruleset-1/rules/rule-1",
             json!({"path":{"ruleset_name":"ruleset-1","rule_name":"rule-1"}}),
@@ -835,7 +798,6 @@ async fn nullable_references_and_compositions_preserve_null_and_reject_invalid_v
             "/data/attributes/last_revision",
         ),
         (
-            "logs-archives",
             "v2.GetLogsArchive",
             "/api/v2/logs/config/archives/archive-1",
             json!({"path":{"archive_id":"archive-1"}}),
@@ -851,7 +813,7 @@ async fn nullable_references_and_compositions_preserve_null_and_reject_invalid_v
             .mount(&server)
             .await;
         assert_eq!(
-            conforming(&server, domain, operation, input.clone()).await["data"],
+            conforming(&server, operation, input.clone()).await["data"],
             response
         );
         for value in [json!(42), json!({})] {
@@ -864,7 +826,7 @@ async fn nullable_references_and_compositions_preserve_null_and_reject_invalid_v
                 .expect(1)
                 .mount(&server)
                 .await;
-            deviations(&server, domain, operation, input.clone()).await;
+            deviations(&server, operation, input.clone()).await;
         }
     }
 }
@@ -895,13 +857,7 @@ async fn nullable_enums_preserve_null_and_reject_unknown_values() {
             .expect(1)
             .mount(&server)
             .await;
-        let result = execute(
-            &server,
-            "report-schedules",
-            "v2.ListReportSchedules",
-            json!({}),
-        )
-        .await;
+        let result = execute(&server, "v2.ListReportSchedules", json!({})).await;
         let result = result.unwrap();
         assert_eq!(result["data"], body);
         assert_eq!(
@@ -938,13 +894,7 @@ async fn dataset_records_preserve_arbitrary_json_without_relaxing_record_fields(
             .await;
         let input = json!({"path":{"project_id":"project-1","dataset_id":"dataset-1"}});
         assert_eq!(
-            conforming(
-                &server,
-                "agent-observability",
-                "v2.ListLLMObsDatasetRecords",
-                input.clone()
-            )
-            .await["data"],
+            conforming(&server, "v2.ListLLMObsDatasetRecords", input.clone()).await["data"],
             response
         );
         server.reset().await;
@@ -955,12 +905,6 @@ async fn dataset_records_preserve_arbitrary_json_without_relaxing_record_fields(
             .expect(1)
             .mount(&server)
             .await;
-        deviations(
-            &server,
-            "agent-observability",
-            "v2.ListLLMObsDatasetRecords",
-            input,
-        )
-        .await;
+        deviations(&server, "v2.ListLLMObsDatasetRecords", input).await;
     }
 }

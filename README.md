@@ -91,13 +91,13 @@ datadog-cli logs search "service:api status:error" --from 1h
 | --- | --- | --- |
 | 1. 찾기 | `capabilities list --search container` | `mcp list --search kafka` |
 | 2. 입력 확인 | `capabilities show v2.ListContainers` | `mcp show TOOL` |
-| 3. 실행 | `query containers v2.ListContainers` | `mcp call TOOL --input '{}'` |
+| 3. 실행 | `query v2.ListContainers` | `mcp call TOOL --input '{}'` |
 
 `capabilities`와 `mcp list`는 인증 없이 동작합니다. 입력은 JSON으로 전달합니다.
 
 ```bash
-datadog-cli query metrics v1.GetMetricMetadata --input '{"path":{"metric_name":"system.cpu.user"}}'
-datadog-cli query ci-visibility-pipelines v2.SearchCIAppPipelineEvents --from 1h --max-pages 3
+datadog-cli query v1.GetMetricMetadata --input '{"path":{"metric_name":"system.cpu.user"}}'
+datadog-cli query v2.SearchCIAppPipelineEvents --from 1h --max-pages 3
 ```
 
 - `query`의 `.data`는 API 응답 원본입니다. 출력을 정리하는 전용 명령과 `jq` 경로가 다릅니다.

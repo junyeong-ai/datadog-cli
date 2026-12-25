@@ -71,17 +71,15 @@ pub fn list(
             reviewed.join(", ")
         )));
     }
-    let search = search.map(str::to_ascii_lowercase);
     let items = tools
         .iter()
-        .filter(|(name, tool)| {
-            toolset.is_none_or(|selected| selected == tool.toolset)
-                && search.as_ref().is_none_or(|query| {
-                    name.to_ascii_lowercase().contains(query)
-                        || tool.description.to_ascii_lowercase().contains(query)
-                })
-        })
-        .collect::<Vec<_>>();
+        .filter(|(_, tool)| toolset.is_none_or(|selected| selected == tool.toolset));
+    let items = crate::lookup::search(items, search.unwrap_or(""), |(name, tool)| {
+        (
+            name.to_string(),
+            format!("{} {}", tool.toolset, tool.description),
+        )
+    });
     let total = items.len();
     let data=items.into_iter().skip(offset).take(limit).map(|(name,tool)|json!({"name":name,"toolset":tool.toolset,"description":tool.description})).collect::<Vec<_>>();
     let pagination = PaginationInfo::from_offset(data.len(), offset, limit, Some(total));
@@ -121,10 +119,13 @@ pub struct PreparedMcp {
 
 impl PreparedMcp {
     pub fn prepare(name: &str, input: Option<Value>) -> Result<Self> {
-        let reviewed = policy()?.get(name).ok_or_else(|| {
-            DatadogError::InvalidInput(
-                "MCP tool is not an individually reviewed read/analysis tool; use mcp list".into(),
-            )
+        let tools = policy()?;
+        let reviewed = tools.get(name).ok_or_else(|| {
+            DatadogError::InvalidInput(format!(
+                "MCP tool {name:?} is not a reviewed read or analysis tool{}; \
+                 find one with mcp list --search",
+                crate::lookup::closest(name, tools.keys().map(String::as_str))
+            ))
         })?;
         let input = input
             .map(|value| {

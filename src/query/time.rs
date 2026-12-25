@@ -7,7 +7,6 @@ use crate::time::{TimeExpr, TimeRange};
 
 pub fn apply_time_range(
     input: &mut Value,
-    domain: &str,
     id: &str,
     from: Option<TimeExpr>,
     to: Option<TimeExpr>,
@@ -19,7 +18,7 @@ pub fn apply_time_range(
         }
         return Ok(None);
     };
-    let operation = Catalog::load()?.query(domain, id)?;
+    let operation = Catalog::load()?.query(id)?;
     let contract = operation.time_range.as_ref().ok_or_else(|| {
         DatadogError::InvalidInput(
             "This operation has no reviewed time-range mapping; use its native input schema".into(),

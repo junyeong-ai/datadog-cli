@@ -16,6 +16,7 @@ pub use error::{DatadogError, Result};
 pub(crate) mod output;
 
 mod auth;
+mod lookup;
 mod schema;
 
 pub mod catalog;

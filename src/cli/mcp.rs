@@ -18,7 +18,7 @@ pub enum McpAction {
         toolset: Option<String>,
         #[arg(
             long,
-            help = "Literal case-insensitive text in tool names and descriptions"
+            help = "Words to find in the tool name, toolset, or description; all must occur"
         )]
         search: Option<String>,
         #[arg(long, default_value = "0", help = super::OFFSET_HELP)]
@@ -60,6 +60,9 @@ pub async fn run(action: &McpAction, cli: &super::Cli) -> crate::Result<()> {
         )?;
         let format = output::Format::from_str(cli.format.as_deref().unwrap_or("json"))
             .map_err(DatadogError::InvalidInput)?;
+        if search.is_some() {
+            output::print_empty_search(&data, "capabilities list --search")?;
+        }
         return output::print(&data, &format).map_err(Into::into);
     }
     let (tool, limits) = match action {

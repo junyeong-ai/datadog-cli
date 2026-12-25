@@ -82,9 +82,9 @@ pub async fn read_input(argument: Option<&str>) -> Result<Value> {
 }
 
 impl PreparedQuery {
-    pub fn prepare(domain: &str, id: &str, input: &Value, output: Option<PathBuf>) -> Result<Self> {
+    pub fn prepare(id: &str, input: &Value, output: Option<PathBuf>) -> Result<Self> {
         let catalog = Catalog::load()?;
-        let operation = catalog.query(domain, id)?;
+        let operation = catalog.query(id)?;
         catalog.validate_input(operation, input)?;
         let mut endpoint = operation.path.clone();
         let mut parameters = Vec::new();
@@ -288,12 +288,7 @@ impl PreparedQuery {
         }
         let start = Instant::now();
         let mut budget = QueryBudget::new(duration, max_bytes, max_calls);
-        let mut current = Self::prepare(
-            &crate::catalog::domain_id(&self.operation.domains[0]),
-            &self.operation.id,
-            &self.input,
-            self.output.clone(),
-        )?;
+        let mut current = Self::prepare(&self.operation.id, &self.input, self.output.clone())?;
         let mut pages = Vec::new();
         let mut api_pages = Vec::new();
         let mut seen = std::collections::BTreeSet::new();
@@ -338,7 +333,6 @@ impl PreparedQuery {
                                 )
                             })?;
                         current = Self::prepare(
-                            "ddsql",
                             "v2.FetchDdsqlTabularQuery",
                             &json!({"body":{"data":{"type":"ddsql_query_fetch_request","attributes":{"query_id":id}}}}),
                             None,
@@ -389,12 +383,7 @@ impl PreparedQuery {
                         })?;
                         let mut input = current.input.clone();
                         time::set_pointer(&mut input, &contract.request, json!(cursor))?;
-                        current = Self::prepare(
-                            &crate::catalog::domain_id(&self.operation.domains[0]),
-                            &self.operation.id,
-                            &input,
-                            None,
-                        )?;
+                        current = Self::prepare(&self.operation.id, &input, None)?;
                         continue;
                     }
                 }

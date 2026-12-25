@@ -4,9 +4,7 @@ use clap::Args;
 
 #[derive(Args)]
 pub struct QueryArgs {
-    #[arg(help = "Exact domain ID from capabilities domains")]
-    pub domain: String,
-    #[arg(help = "Version-qualified operation ID from capabilities list")]
+    #[arg(help = "Operation ID from capabilities list, for example v2.ListContainers")]
     pub operation: String,
     #[arg(
         long,

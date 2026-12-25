@@ -12,7 +12,7 @@ allowed-tools: Bash(datadog-cli *) Bash(jq *)
 datadog-cli capabilities domains
 datadog-cli capabilities list --domain on-call
 datadog-cli capabilities show v2.GetTeamOnCallUsers     # input schema, OAuth scope
-datadog-cli query on-call v2.GetTeamOnCallUsers --input '{"path":{"team_id":"TEAM_ID"}}'
+datadog-cli query v2.GetTeamOnCallUsers --input '{"path":{"team_id":"TEAM_ID"}}'
 
 datadog-cli mcp list --search lineage                   # offline
 datadog-cli mcp show TOOL                               # current input schema
@@ -54,7 +54,7 @@ datadog-cli logs aggregate "status:error" --group-by service "${W[@]}"
 datadog-cli logs search "service:api status:error" --limit 5 "${W[@]}" | jq '.data[0]'
 datadog-cli spans "service:api status:error" --limit 5 "${W[@]}" | jq '.data[0].attributes'
 datadog-cli error-tracking search "service:api" "${W[@]}" | jq -r '.data[].id'
-datadog-cli query error-tracking v2.GetIssueImpact --input '{"path":{"issue_id":"ISSUE_ID"}}' "${W[@]}"
+datadog-cli query v2.GetIssueImpact --input '{"path":{"issue_id":"ISSUE_ID"}}' "${W[@]}"
 ```
 
 ## Access failures

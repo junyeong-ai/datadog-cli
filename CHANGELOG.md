@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dependencies are updated, including jsonschema 0.67.0, rmcp 3.17.0, and tokio 1.55.0. Building from source requires Rust 1.101.0.
 - The bundled API contract follows datadog-api-client-rust 40ea22f (2026-12-23): 2,270 operations, 971 queries.
+- `query` takes only the operation ID, which determines the API. Remove the domain: `query containers v2.ListContainers` becomes `query v2.ListContainers`.
+- `--search` of `capabilities list` and `mcp list` finds entries that contain every word in any order, instead of one literal phrase, and also reads descriptions, domains, and toolsets. Entries with every word in their name come first, and a search that finds nothing says where else to look on stderr.
+- Errors for an unknown operation, domain, or MCP tool name the closest entries.
+- `capabilities list` entries contain `id`, `domains`, `summary`, and `preview`, and with `--all` also `access` and `reason`. Read `method`, `path`, `security`, and `deprecated` from `capabilities show`.
 - Datadog renamed three MCP tools. Call `get_monitor_templates`, `monitor_groups_search`, and `validate_monitor_definition` instead of `get_datadog_monitor_templates`, `search_datadog_monitor_groups`, and `validate_datadog_monitor`.
 
 ### Added

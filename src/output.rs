@@ -64,6 +64,20 @@ fn write_api_diagnostics(data: &Value, writer: &mut impl Write) -> io::Result<()
     Ok(())
 }
 
+/// Points a search that found nothing elsewhere, because an empty list alone
+/// reads as an unsupported product.
+pub fn print_empty_search(data: &Value, elsewhere: &str) -> io::Result<()> {
+    if data["pagination"]["total_count"] == 0 {
+        crate::diagnostics::write(
+            &mut io::stderr().lock(),
+            format_args!(
+                "Nothing contains every word; try fewer or singular words, or {elsewhere}"
+            ),
+        )?;
+    }
+    Ok(())
+}
+
 pub fn print(data: &Value, format: &Format) -> io::Result<()> {
     let stdout = io::stdout();
     let mut writer = io::BufWriter::new(stdout.lock());

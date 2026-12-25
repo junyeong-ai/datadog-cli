@@ -98,7 +98,7 @@ fn declares_properties<'a>(
 #[test]
 fn queries_require_declared_parameters_without_exposing_values() {
     let catalog = Catalog::load().unwrap();
-    let operation = catalog.query("apm", "v2.GetServiceList").unwrap();
+    let operation = catalog.query("v2.GetServiceList").unwrap();
     assert!(
         catalog
             .validate_input(operation, &json!({"query":{"filter[env]":"prod"}}))
@@ -117,44 +117,23 @@ fn queries_require_declared_parameters_without_exposing_values() {
 #[test]
 fn post_searches_are_queries_and_get_actions_are_excluded() {
     let catalog = Catalog::load().unwrap();
-    assert!(
-        catalog
-            .query("ci-visibility-pipelines", "v2.SearchCIAppPipelineEvents")
-            .is_ok()
-    );
-    assert!(
-        catalog
-            .query("security-monitoring", "v2.SearchSecurityFindings")
-            .is_ok()
-    );
+    assert!(catalog.query("v2.SearchCIAppPipelineEvents").is_ok());
+    assert!(catalog.query("v2.SearchSecurityFindings").is_ok());
     for id in [
         "v1.GetGraphSnapshot",
         "v2.GenerateCostTagDescriptionByKey",
         "v2.CreateOnCallPage",
         "v2.GetAPIKey",
     ] {
-        let operation = catalog.operation(id).unwrap();
-        assert!(
-            catalog
-                .query(&datadog_cli::catalog::domain_id(&operation.domains[0]), id)
-                .is_err()
-        );
+        assert!(catalog.query(id).is_err());
         assert_ne!(catalog.operation(id).unwrap().access, Access::Query);
     }
-    let error = catalog
-        .query("metrics", "v2.SearchCIAppPipelineEvents")
-        .unwrap_err();
-    assert!(
-        error
-            .to_string()
-            .contains("its domains: \"ci-visibility-pipelines\"")
-    );
 }
 
 #[test]
 fn numeric_limits_and_required_bodies_follow_the_api_contract() {
     let catalog = Catalog::load().unwrap();
-    let teams = catalog.query("teams", "v2.ListTeams").unwrap();
+    let teams = catalog.query("v2.ListTeams").unwrap();
     assert!(
         catalog
             .validate_input(teams, &json!({"query":{"page[size]":1}}))
@@ -165,9 +144,7 @@ fn numeric_limits_and_required_bodies_follow_the_api_contract() {
             .validate_input(teams, &json!({"query":{"page[size]":101}}))
             .is_err()
     );
-    let query = catalog
-        .query("ddsql", "v2.ExecuteDdsqlTabularQuery")
-        .unwrap();
+    let query = catalog.query("v2.ExecuteDdsqlTabularQuery").unwrap();
     assert!(catalog.validate_input(query, &json!({})).is_err());
     let mut input = json!({"body":{"data":{"type":"ddsql_query_request","attributes":{"query":"SELECT 1","time":{"from_timestamp":1,"to_timestamp":2},"row_limit":1}}}});
     assert!(catalog.validate_input(query, &input).is_ok());
@@ -194,9 +171,8 @@ fn credential_bearing_contracts_are_excluded_before_request_validation() {
     ] {
         let operation = catalog.operation(id).unwrap();
         assert_eq!(operation.access, Access::CredentialMaterial);
-        let domain = datadog_cli::catalog::domain_id(&operation.domains[0]);
         assert!(
-            datadog_cli::query::PreparedQuery::prepare(&domain, id, &json!({}), None)
+            datadog_cli::query::PreparedQuery::prepare(id, &json!({}), None)
                 .err()
                 .unwrap()
                 .to_string()
@@ -210,7 +186,7 @@ fn credential_bearing_contracts_are_excluded_before_request_validation() {
         "v2.GetSyntheticsBrowserTestResult",
         "v2.ListSyntheticsTestLatestResults",
     ] {
-        assert!(catalog.query("synthetics", id).is_ok());
+        assert!(catalog.query(id).is_ok());
     }
 }
 
@@ -219,29 +195,16 @@ fn monitor_validation_does_not_require_response_only_fields() {
     let catalog = Catalog::load().unwrap();
     let mut input = json!({"body":{"type":"query alert","query":"avg(last_5m):avg:system.cpu.user{*}>90","matching_downtimes":[{}]}});
     catalog
-        .validate_input(
-            catalog.query("monitors", "v1.ValidateMonitor").unwrap(),
-            &input,
-        )
+        .validate_input(catalog.query("v1.ValidateMonitor").unwrap(), &input)
         .unwrap();
     input["path"] = json!({"monitor_id":1});
     catalog
-        .validate_input(
-            catalog
-                .query("monitors", "v1.ValidateExistingMonitor")
-                .unwrap(),
-            &input,
-        )
+        .validate_input(catalog.query("v1.ValidateExistingMonitor").unwrap(), &input)
         .unwrap();
     input["body"].as_object_mut().unwrap().remove("query");
     assert!(
         catalog
-            .validate_input(
-                catalog
-                    .query("monitors", "v1.ValidateExistingMonitor")
-                    .unwrap(),
-                &input
-            )
+            .validate_input(catalog.query("v1.ValidateExistingMonitor").unwrap(), &input)
             .is_err()
     );
 }
@@ -277,4 +240,26 @@ fn domain_counts_are_disjoint_and_hide_query_free_domains_by_default() {
         keys.sort();
         assert_eq!(keys, ["excluded", "id", "preview_queries", "queries"]);
     }
+}
+
+#[test]
+fn searches_reach_operations_by_words_from_any_descriptive_field() {
+    let catalog = Catalog::load().unwrap();
+    let find = |all, text| {
+        let list = catalog.list(None, all, Some(text), 0, 200).unwrap();
+        list["data"].as_array().unwrap().clone()
+    };
+    for (text, id) in [
+        ("error impact", "v2.GetIssueImpact"),
+        ("search monitors", "v1.SearchMonitors"),
+        ("pipeline ci aggregate", "v2.AggregateCIAppPipelineEvents"),
+    ] {
+        assert!(find(false, text).iter().any(|entry| entry["id"] == id));
+    }
+    let excluded = |entry: &&Value| entry["id"] == "v2.GetAPIKey";
+    assert!(!find(false, "api key").iter().any(|entry| excluded(&entry)));
+    let entries = find(true, "api key");
+    let entry = entries.iter().find(excluded).unwrap();
+    assert_eq!(entry["access"], "credential-material");
+    assert!(entry["reason"].is_string());
 }

@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::error::{DatadogError, Result};
+use crate::lookup::closest;
 use crate::pagination::PaginationInfo;
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
@@ -115,8 +116,21 @@ pub struct Catalog {
     definitions: BTreeMap<String, Value>,
 }
 
-pub fn domain_id(name: &str) -> String {
-    name.to_ascii_lowercase().replace(' ', "-")
+impl Operation {
+    fn domain_ids(&self) -> impl Iterator<Item = String> + '_ {
+        self.domains
+            .iter()
+            .map(|name| name.to_ascii_lowercase().replace(' ', "-"))
+    }
+
+    fn summary(&self) -> Value {
+        json!({
+            "id": self.id,
+            "domains": self.domain_ids().collect::<Vec<_>>(),
+            "summary": self.summary,
+            "preview": self.preview.is_some(),
+        })
+    }
 }
 
 impl Catalog {
@@ -150,13 +164,19 @@ impl Catalog {
 
     pub fn operation(&self, id: &str) -> Result<&Operation> {
         self.operations.get(id).ok_or_else(|| {
+            let queries = self
+                .operations
+                .values()
+                .filter(|operation| operation.access == Access::Query)
+                .map(|operation| operation.id.as_str());
             DatadogError::InvalidInput(format!(
-                "Unknown operation {id:?}; use capabilities list --domain DOMAIN"
+                "Unknown operation {id:?}{}; find one with capabilities list --search",
+                closest(id, queries)
             ))
         })
     }
 
-    pub fn query(&self, domain: &str, id: &str) -> Result<&Operation> {
+    pub fn query(&self, id: &str) -> Result<&Operation> {
         let operation = self.operation(id)?;
         if operation.access != Access::Query {
             return Err(DatadogError::InvalidInput(format!(
@@ -167,30 +187,14 @@ impl Catalog {
                     .unwrap_or("not an approved query")
             )));
         }
-        if !operation
-            .domains
-            .iter()
-            .any(|name| domain_id(name) == domain)
-        {
-            let domains = operation
-                .domains
-                .iter()
-                .map(|name| format!("{:?}", domain_id(name)))
-                .collect::<Vec<_>>();
-            return Err(DatadogError::InvalidInput(format!(
-                "Operation {id} does not belong to domain {domain:?}; its domains: {}",
-                domains.join(", ")
-            )));
-        }
         Ok(operation)
     }
 
     pub fn domains(&self, include_excluded: bool) -> Value {
         let mut domains = BTreeMap::<String, [usize; 3]>::new();
         for operation in self.operations.values() {
-            for name in &operation.domains {
-                let [queries, preview_queries, excluded] =
-                    domains.entry(domain_id(name)).or_default();
+            for id in operation.domain_ids() {
+                let [queries, preview_queries, excluded] = domains.entry(id).or_default();
                 if operation.access == Access::Query {
                     *queries += 1;
                     *preview_queries += usize::from(operation.preview.is_some());
@@ -222,62 +226,56 @@ impl Catalog {
                 "Capability page size must be between 1 and 200".into(),
             ));
         }
-        if let Some(domain) = domain
-            && !self.operations.values().any(|operation| {
-                operation
-                    .domains
-                    .iter()
-                    .any(|name| domain_id(name) == domain)
-            })
-        {
-            return Err(DatadogError::InvalidInput(format!(
-                "Unknown domain {domain:?}"
-            )));
+        if let Some(domain) = domain {
+            let domains = self
+                .operations
+                .values()
+                .flat_map(Operation::domain_ids)
+                .collect::<BTreeSet<_>>();
+            if !domains.contains(domain) {
+                return Err(DatadogError::InvalidInput(format!(
+                    "Unknown domain {domain:?}{}; list them with capabilities domains",
+                    closest(domain, domains.iter().map(String::as_str))
+                )));
+            }
         }
-        let search = search.map(str::to_ascii_lowercase);
-        let operations = self
-            .operations
-            .values()
-            .filter(|operation| {
-                (include_excluded || operation.access == Access::Query)
-                    && domain.is_none_or(|domain| {
-                        operation
-                            .domains
-                            .iter()
-                            .any(|name| domain_id(name) == domain)
-                    })
-            })
-            .filter(|operation| {
-                search.as_ref().is_none_or(|search| {
-                    operation.id.to_ascii_lowercase().contains(search)
-                        || operation.summary.to_ascii_lowercase().contains(search)
-                })
-            })
-            .collect::<Vec<_>>();
+        let operations = self.operations.values().filter(|operation| {
+            (include_excluded || operation.access == Access::Query)
+                && domain.is_none_or(|domain| operation.domain_ids().any(|id| id == domain))
+        });
+        let operations = crate::lookup::search(operations, search.unwrap_or(""), |operation| {
+            (
+                format!("{} {}", operation.id, operation.summary),
+                format!("{} {}", operation.description, operation.domains.join(" ")),
+            )
+        });
         let total = operations.len();
         let data = operations
             .into_iter()
             .skip(offset)
             .take(limit)
-            .map(|operation| self.summary(operation))
+            .map(|operation| {
+                let mut entry = operation.summary();
+                if include_excluded {
+                    entry["access"] = json!(operation.access);
+                    entry["reason"] = json!(operation.reason);
+                }
+                entry
+            })
             .collect::<Vec<_>>();
         let pagination = PaginationInfo::from_offset(data.len(), offset, limit, Some(total));
         Ok(json!({"data":data,"pagination":pagination,"meta":{"catalog_source":self.source}}))
     }
 
-    fn summary(&self, operation: &Operation) -> Value {
-        json!({
-            "id":operation.id,"domains":operation.domains.iter().map(|name| domain_id(name)).collect::<Vec<_>>(),
-            "summary":operation.summary,"method":operation.method,"path":operation.path,
-            "preview":operation.preview.is_some(),"deprecated":operation.deprecated,
-            "access":operation.access,"reason":operation.reason,
-            "security":operation.security,
-        })
-    }
-
     pub fn describe(&self, id: &str, include_response_schema: bool) -> Result<Value> {
         let operation = self.operation(id)?;
-        let mut description = self.summary(operation);
+        let mut description = operation.summary();
+        description["access"] = json!(operation.access);
+        description["reason"] = json!(operation.reason);
+        description["deprecated"] = json!(operation.deprecated);
+        description["method"] = json!(operation.method);
+        description["path"] = json!(operation.path);
+        description["security"] = json!(operation.security);
         description["description"] = json!(operation.description);
         description["preview_notice"] = json!(operation.preview);
         if operation.access == Access::Query {

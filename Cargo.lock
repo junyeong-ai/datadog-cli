@@ -365,6 +365,7 @@ dependencies = [
  "serde_json",
  "shlex",
  "sse-stream",
+ "strsim",
  "tempfile",
  "thiserror",
  "tokio",
