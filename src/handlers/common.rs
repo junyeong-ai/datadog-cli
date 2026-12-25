@@ -15,6 +15,12 @@ pub(crate) fn api_count(value: Option<&Value>) -> Result<Option<usize>> {
         .transpose()
 }
 
+/// Formats a time the API reports in Unix seconds as `--from` and `--to` accept it.
+pub(crate) fn api_time(seconds: i64) -> Result<String> {
+    crate::time::rfc3339(seconds)
+        .map_err(|_| DatadogError::DecodeError("API returned an unrepresentable time".into()))
+}
+
 pub trait TagFilter {
     /// The effective filter: explicit argument, then the config default
     /// carried by the client, then `"*"` (keep everything).

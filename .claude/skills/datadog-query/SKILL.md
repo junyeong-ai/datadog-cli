@@ -19,6 +19,9 @@ datadog-cli mcp show TOOL                               # current input schema
 datadog-cli mcp call TOOL --input '{}'
 ```
 
+- `monitors list` cannot filter by state. Find what is alerting now with `query v1.SearchMonitors --input '{"query":{"query":"status:alert"}}'`.
+- `metrics` and `timeseries` return every point of every series, which reaches megabytes for a few hours grouped by host. Use `scalar` for one value per group.
+
 `capabilities list --all` includes operations excluded for safety, with the reason. Do not look for another way to read them.
 
 ## Credentials
@@ -30,7 +33,7 @@ datadog-cli mcp call TOOL --input '{}'
 
 ## Conclusions
 
-- **Same window.** Pass the same absolute `--from` and `--to` to everything you compare and to every page. `1h` moves between commands.
+- **Same window.** `1h` moves between commands. Pass `from` and `to` of the first result's `.meta.time_range` to everything you compare and to every page.
 - **Counts and rankings come from the server.** `.pagination.returned` counts one page, and `total_count: null` means unknown. `logs aggregate --group-by` ranks by count. For spans, CI, and RUM, `query` an `Aggregate*` operation and put `"sort":{"type":"measure","aggregation":"count","order":"desc"}` in `group_by`: the default is alphabetical, so a limit keeps the wrong groups.
 - **Exit code 0 can be partial.** Read `.meta.api.status` and `.meta.api.warnings`, also printed on stderr. For `query`, `.meta.result.processing: "unknown"` does not mean complete, and `has_next: true` means more pages exist.
 - **An error is not zero.** A missing index, product, or permission is an access problem. Report it as one.

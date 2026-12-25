@@ -64,9 +64,9 @@ Commands:
   mcp             Discover and call reviewed tools on the official Datadog MCP server
   query           Execute a reviewed API query with offline schema validation
   capabilities    Discover reviewed API queries and their input schemas without authentication
-  metrics         Query time series metrics
+  metrics         Query every point of a metric expression
   timeseries      Query timeseries with formulas across multiple metric queries
-  scalar          Query scalar values (single aggregate per query) with formulas
+  scalar          Query one value per metric group over the time range, with formulas
   logs            Log operations
   monitors        Monitor operations
   events          Query events
@@ -250,7 +250,7 @@ Options:
 ## `datadog-cli metrics`
 
 ```text
-Query time series metrics
+Query every point of a metric expression
 
 Usage: datadog-cli metrics [OPTIONS] <QUERY>
 
@@ -284,7 +284,7 @@ Options:
 ## `datadog-cli scalar`
 
 ```text
-Query scalar values (single aggregate per query) with formulas
+Query one value per metric group over the time range, with formulas
 
 Usage: datadog-cli scalar [OPTIONS] <QUERIES>...
 

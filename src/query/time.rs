@@ -48,9 +48,7 @@ pub fn apply_time_range(
     };
     set_pointer(input, &contract.from, encoded_from)?;
     set_pointer(input, &contract.to, encoded_to)?;
-    Ok(Some(
-        json!({"from":from_date,"to":to_date,"encoding":contract.encoding}),
-    ))
+    Ok(Some(range.to_json()?))
 }
 
 pub(super) fn set_pointer(document: &mut Value, pointer: &str, value: Value) -> Result<()> {

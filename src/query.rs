@@ -41,7 +41,7 @@ pub struct PreparedQuery {
     operation: &'static Operation,
     call: QueryCall,
     output: Option<PathBuf>,
-    time_scope: Option<Value>,
+    time_range: Option<Value>,
     selection: Vec<String>,
     input: Value,
     max_pages: u32,
@@ -191,7 +191,7 @@ impl PreparedQuery {
             operation,
             call,
             output,
-            time_scope: None,
+            time_range: None,
             selection: Vec::new(),
             input: input.clone(),
             max_pages: 1,
@@ -199,8 +199,8 @@ impl PreparedQuery {
         })
     }
 
-    pub fn with_time_scope(mut self, scope: Option<Value>) -> Self {
-        self.time_scope = scope;
+    pub fn with_time_range(mut self, range: Option<Value>) -> Self {
+        self.time_range = range;
         self
     }
 
@@ -430,7 +430,7 @@ impl PreparedQuery {
                 "source":{"operation":self.operation.id,"site":site,"path":self.operation.path,"catalog_commit":Catalog::load()?.source["commit"],"preview":self.operation.preview.is_some()},
                 "http":{"status":reply.status,"headers":reply.headers},
                 "execution":{"calls":budget.calls,"received_bytes":budget.received_bytes,"elapsed_ms":start.elapsed().as_millis()},
-                "context":{"time_range":self.time_scope},
+                "time_range":self.time_range,
                 "projection":{"pointers":self.selection},
                 "job":{"wait":self.wait,"polls":polls},
                 "result":{"schema_violations":deviations.entries(),"processing":processing,"collection":if self.max_pages == 1 { "single_response" } else if next_cursor.is_some() { "page_limit" } else { "exhausted" },"pages":if self.max_pages > 1 { pages.len() } else { 1 },"has_next":self.operation.pagination.as_ref().map(|_| next_cursor.is_some()),"next_cursor":next_cursor,"not_modified":reply.status==304}

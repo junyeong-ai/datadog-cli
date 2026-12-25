@@ -4,8 +4,8 @@ use serde_json::{Value, json};
 use crate::cli::{MetricsArgs, ScalarArgs, TimeseriesArgs};
 use crate::datadog::DatadogClient;
 use crate::error::Result;
-use crate::handlers::common::ResponseFormatter;
-use crate::time::{TimeRange, format_timestamp};
+use crate::handlers::common::{ResponseFormatter, api_time};
+use crate::time::TimeRange;
 
 pub struct MetricsHandler;
 
@@ -30,38 +30,29 @@ impl MetricsHandler {
             .series
             .iter()
             .map(|s| {
-                let points_data = if let Some(ref pointlist) = s.pointlist {
-                    json!({
-                        "count": pointlist.len(),
-                        "data": pointlist.iter().map(|p| {
-                            if p.len() >= 2 {
-                                json!({
-                                    "timestamp": p[0].map(|t| format_timestamp(t as i64 / 1000))
-                                        .unwrap_or_else(|| "N/A".to_string()),
-                                    "value": p[1]
-                                })
-                            } else {
-                                json!({
-                                    "timestamp": "N/A",
-                                    "value": null
-                                })
-                            }
-                        }).collect::<Vec<_>>()
+                let points = s
+                    .pointlist
+                    .iter()
+                    .flatten()
+                    .map(|point| {
+                        let milliseconds = point.first().copied().flatten();
+                        Ok(json!({
+                            "timestamp": milliseconds
+                                .map(|value| api_time(value as i64 / 1000))
+                                .transpose()?,
+                            "value": point.get(1).copied().flatten(),
+                        }))
                     })
-                } else {
-                    json!({
-                        "count": 0,
-                        "data": []
-                    })
-                };
+                    .collect::<Result<Vec<_>>>()?;
 
-                // Build series object with only useful fields
                 let mut series_obj = serde_json::Map::new();
                 series_obj.insert("metric".to_string(), json!(s.metric));
                 series_obj.insert("scope".to_string(), json!(s.scope));
-                series_obj.insert("points".to_string(), points_data);
+                series_obj.insert(
+                    "points".to_string(),
+                    json!({"count": points.len(), "data": points}),
+                );
 
-                // Add optional fields only if meaningful
                 if let Some(ref aggr) = s.aggr {
                     series_obj.insert("aggr".to_string(), json!(aggr));
                 }
@@ -85,25 +76,20 @@ impl MetricsHandler {
                     }
                 }
 
-                json!(series_obj)
+                Ok(Value::Object(series_obj))
             })
-            .collect::<Vec<_>>();
+            .collect::<Result<Vec<_>>>()?;
 
-        // Build optimized meta - only include meaningful fields
         let mut meta = serde_json::Map::new();
         meta.insert("query".to_string(), json!(response.query));
         meta.insert("status".to_string(), json!(response.status));
-        meta.insert("from".to_string(), json!(format_timestamp(from_ts)));
-        meta.insert("to".to_string(), json!(format_timestamp(to_ts)));
 
-        // Only include message if present and non-empty
         if let Some(ref message) = response.message
             && !message.is_empty()
         {
             meta.insert("message".to_string(), json!(message));
         }
 
-        // Only include group_by if present and non-empty
         if let Some(ref group_by) = response.group_by
             && !group_by.is_empty()
         {
@@ -159,26 +145,21 @@ impl MetricsHandler {
                     .iter()
                     .zip(values)
                     .map(|(time, value)| {
-                        json!({
-                            "timestamp": format_timestamp(time / 1000),
-                            "value": value
-                        })
+                        Ok(json!({"timestamp": api_time(time / 1000)?, "value": value}))
                     })
-                    .collect();
+                    .collect::<Result<_>>()?;
                 let mut series = metadata.clone();
                 series.insert(
                     "points".into(),
                     json!({"count": points.len(), "data": points}),
                 );
-                Value::Object(series)
+                Ok(Value::Object(series))
             })
-            .collect();
+            .collect::<Result<_>>()?;
 
         let meta = json!({
             "queries": args.queries,
             "formulas": args.formula,
-            "from": format_timestamp(from_ts),
-            "to": format_timestamp(to_ts),
         });
 
         Ok(handler.format_list(json!(series), None, Some(meta)))
@@ -210,8 +191,6 @@ impl MetricsHandler {
             "queries": args.queries,
             "formulas": args.formula,
             "aggregator": args.aggregator,
-            "from": format_timestamp(from_ts),
-            "to": format_timestamp(to_ts),
         });
 
         Ok(handler.format_list(serde_json::to_value(response)?, None, Some(meta)))

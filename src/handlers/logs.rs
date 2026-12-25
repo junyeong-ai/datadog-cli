@@ -138,8 +138,6 @@ impl LogsHandler {
 
         let mut meta = json!({
             "query": args.query,
-            "from": from,
-            "to": to,
             "buckets_count": buckets_count
         });
         if let Some(facet) = &args.grouping.group_by {
@@ -194,8 +192,6 @@ impl LogsHandler {
 
         let mut meta = json!({
             "query": args.query,
-            "from": from,
-            "to": to,
             "interval": args.interval,
             "aggregation": args.aggregation,
             "buckets_count": buckets_count

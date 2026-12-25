@@ -82,13 +82,13 @@ pub enum Command {
         #[command(subcommand)]
         action: discovery::CapabilitiesAction,
     },
-    #[command(about = "Query time series metrics")]
+    #[command(about = "Query every point of a metric expression")]
     Metrics(MetricsArgs),
 
     #[command(about = "Query timeseries with formulas across multiple metric queries")]
     Timeseries(TimeseriesArgs),
 
-    #[command(about = "Query scalar values (single aggregate per query) with formulas")]
+    #[command(about = "Query one value per metric group over the time range, with formulas")]
     Scalar(ScalarArgs),
 
     #[command(about = "Log operations")]
@@ -640,11 +640,11 @@ pub async fn run(cli: Cli) -> Result<()> {
     }
     if let Command::Query(ref args) = cli.command {
         let mut input = crate::query::read_input(args.input.as_deref()).await?;
-        let scope =
+        let range =
             crate::query::apply_time_range(&mut input, &args.operation, args.from, args.to, now)?;
         let prepared =
             crate::query::PreparedQuery::prepare(&args.operation, &input, args.output.clone())?
-                .with_time_scope(scope)
+                .with_time_range(range)
                 .with_selection(&args.select)?
                 .with_collection(args.max_pages, args.wait)?;
         let duration = std::time::Duration::from_secs(args.deadline);
@@ -702,7 +702,7 @@ pub async fn run(cli: Cli) -> Result<()> {
         return commands::handle_config(action, &cli);
     }
 
-    cli.command.validate_times(now)?;
+    let range = cli.command.time_range(now)?;
     let config = Config::load_with_options(cli.config_options()).await?;
     let client = DatadogClient::new(&config)?;
 
@@ -710,7 +710,10 @@ pub async fn run(cli: Cli) -> Result<()> {
     let format =
         output::Format::from_str(format_str).map_err(crate::error::DatadogError::InvalidInput)?;
 
-    let result = commands::execute(&cli.command, &client, now).await?;
+    let mut result = commands::execute(&cli.command, &client, now).await?;
+    if let Some(range) = range {
+        result["meta"]["time_range"] = range.to_json()?;
+    }
     output::print_api_diagnostics(&result)?;
     if matches!(cli.command, Command::Scalar(_)) {
         output::print_scalar(&result, &format)?;
@@ -722,8 +725,9 @@ pub async fn run(cli: Cli) -> Result<()> {
 }
 
 impl Command {
-    /// Resolves time arguments before configuration or credential providers run.
-    fn validate_times(&self, now: jiff::Timestamp) -> Result<()> {
+    /// The range of commands that take `--from` and `--to`. Every time argument
+    /// is resolved here, before configuration or credential providers run.
+    fn time_range(&self, now: jiff::Timestamp) -> Result<Option<TimeRange>> {
         match self {
             Command::Metrics(MetricsArgs { range, .. })
             | Command::Timeseries(TimeseriesArgs { range, .. })
@@ -741,8 +745,8 @@ impl Command {
                     LogsAction::Search(LogsSearchArgs { range, .. })
                     | LogsAction::Aggregate(LogsAggregateArgs { range, .. })
                     | LogsAction::Timeseries(LogsTimeseriesArgs { range, .. }),
-            } => range.resolve(now).map(drop),
-            Command::Hosts(HostsArgs { from, .. }) => from.resolve(now).map(drop),
+            } => range.resolve(now).map(Some),
+            Command::Hosts(HostsArgs { from, .. }) => from.resolve(now).map(|_| None),
             Command::Mcp { .. }
             | Command::Query(_)
             | Command::Capabilities { .. }
@@ -756,7 +760,7 @@ impl Command {
             }
             | Command::Downtimes(_)
             | Command::Teams(_)
-            | Command::Config { .. } => Ok(()),
+            | Command::Config { .. } => Ok(None),
         }
     }
 }

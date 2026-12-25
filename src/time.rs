@@ -1,10 +1,8 @@
 use std::str::FromStr;
 
-use jiff::{
-    Timestamp,
-    fmt::{strtime, temporal::Pieces},
-    tz::Offset,
-};
+use jiff::{Timestamp, fmt::temporal::Pieces, tz::Offset};
+
+use serde_json::{Value, json};
 
 use crate::error::{DatadogError, Result};
 
@@ -123,18 +121,18 @@ impl TimeRange {
     pub fn rfc3339(&self) -> Result<(String, String)> {
         Ok((rfc3339(self.from)?, rfc3339(self.to)?))
     }
+
+    /// The range as command output, in the form `--from` and `--to` accept.
+    pub fn to_json(&self) -> Result<Value> {
+        let (from, to) = self.rfc3339()?;
+        Ok(json!({"from": from, "to": to}))
+    }
 }
 
 pub fn rfc3339(timestamp: i64) -> Result<String> {
     Timestamp::from_second(timestamp)
         .map(|time| time.display_with_offset(Offset::UTC).to_string())
         .map_err(|_| DatadogError::InvalidInput("Time is outside the supported range".into()))
-}
-
-pub fn format_timestamp(timestamp: i64) -> String {
-    Timestamp::from_second(timestamp)
-        .and_then(|time| strtime::format("%Y-%m-%d %H:%M:%S UTC", time))
-        .unwrap_or_else(|_| format!("Invalid timestamp: {timestamp}"))
 }
 
 #[cfg(test)]
@@ -266,8 +264,9 @@ mod tests {
     }
 
     #[test]
-    fn formatted_timestamps_report_unrepresentable_values() {
-        assert_eq!(format_timestamp(1_704_067_200), "2024-01-01 00:00:00 UTC");
-        assert!(format_timestamp(i64::MAX).contains("Invalid timestamp"));
+    fn printed_times_are_accepted_as_arguments() {
+        for seconds in [0, 1_704_067_200, MAX_UNIX_SECONDS] {
+            assert_eq!(resolve(&rfc3339(seconds).unwrap()), Ok(seconds));
+        }
     }
 }

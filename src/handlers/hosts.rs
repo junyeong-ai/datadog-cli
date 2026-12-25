@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use crate::cli::HostsArgs;
 use crate::datadog::DatadogClient;
 use crate::error::Result;
-use crate::handlers::common::{ResponseFormatter, TagFilter};
+use crate::handlers::common::{ResponseFormatter, TagFilter, api_time};
 use crate::pagination::PaginationInfo;
 
 pub struct HostsHandler;
@@ -42,7 +42,7 @@ impl HostsHandler {
                     fields.remove("tags_by_source");
                 }
                 host_json["last_reported"] =
-                    json!(host.last_reported_time.map(crate::time::format_timestamp));
+                    json!(host.last_reported_time.map(api_time).transpose()?);
                 if let Some(tags) = filtered_tags
                     && !tags.is_empty()
                 {

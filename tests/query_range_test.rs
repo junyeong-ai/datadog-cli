@@ -8,7 +8,7 @@ use serde_json::json;
 fn one_reference_instant_is_encoded_only_at_reviewed_time_fields() {
     let now: Timestamp = "2026-10-19T00:00:00Z".parse().unwrap();
     let mut seconds = json!({"query":{"limit":1}});
-    let scope = apply_time_range(
+    let range = apply_time_range(
         &mut seconds,
         "v2.GetAggregatedDns",
         Some(TimeExpr::Ago(3600)),
@@ -19,7 +19,10 @@ fn one_reference_instant_is_encoded_only_at_reviewed_time_fields() {
     .unwrap();
     assert_eq!(seconds["query"]["from"], now.as_second() - 3600);
     assert_eq!(seconds["query"]["to"], now.as_second());
-    assert_eq!(scope["encoding"], "unix_seconds");
+    assert_eq!(
+        range,
+        json!({"from":"2026-10-18T23:00:00+00:00","to":"2026-10-19T00:00:00+00:00"})
+    );
     let mut milliseconds = json!({"body":{"data":{"type":"timeseries_request","attributes":{"queries":[{"data_source":"metrics","query":"avg:system.cpu.user{*}","name":"a"}]}}}});
     apply_time_range(
         &mut milliseconds,

@@ -83,7 +83,7 @@ Every option is in `datadog-cli COMMAND --help` and the [command reference](docs
 | Absolute | `2026-01-15T09:00:00+09:00` | Requires a UTC offset |
 | Unix | `1768435200` | **Seconds**, not milliseconds |
 
-Use absolute times to compare results or read several pages. A relative time moves with every command.
+A relative time moves with every command. To compare results or read the next page, pass the `from` and `to` in `.meta.time_range` of the earlier result.
 
 ## Other APIs and MCP tools
 
