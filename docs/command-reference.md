@@ -64,7 +64,7 @@ Commands:
   mcp             Discover and call reviewed tools on the official Datadog MCP server
   query           Execute a reviewed API query with offline schema validation
   capabilities    Discover reviewed API queries and their input schemas without authentication
-  metrics         Query every point of a metric expression
+  metrics         Query every point of a metric expression; scalar returns one value per group
   timeseries      Query timeseries with formulas across multiple metric queries
   scalar          Query one value per metric group over the time range, with formulas
   logs            Log operations
@@ -86,14 +86,16 @@ Commands:
   help            Print this message or the help of the given subcommand(s)
 
 Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+Global options:
       --error-format <ERROR_FORMAT>  Final runtime error format on stderr; CLI usage errors remain text [default: text] [possible values: text, json]
       --format <FORMAT>              Output format (default from config) [possible values: json, jsonl, table]
   -v, --verbose                      Enable debug logging
       --site <SITE>                  Datadog site (otherwise DD_SITE or config)
       --auth-method <AUTH_METHOD>    Authentication method (otherwise global config [auth].method) [possible values: api-keys, token, oauth]
       --pup-org <PUP_ORG>            Named Pup OAuth session (otherwise global config [auth].pup_org)
-  -h, --help                         Print help
-  -V, --version                      Print version
 ```
 
 ## `datadog-cli mcp`
@@ -175,7 +177,7 @@ Arguments:
 
 Options:
       --input <INPUT>          JSON request envelope, @FILE, or - for stdin; keys: path, query, headers, body
-      --from <FROM>            Start time using this operation's reviewed time mapping; conflicts with native input time fields
+      --from <FROM>            Start time; fills the input fields that capabilities show lists under time_range
       --to <TO>                End time for --from (default now); resolved with the same reference instant
       --select <SELECT>        Select an exact JSON Pointer from each API response; repeat for multiple fields
       --output <OUTPUT>        Save the original API response to a new file; required for binary/CSV responses
@@ -250,7 +252,7 @@ Options:
 ## `datadog-cli metrics`
 
 ```text
-Query every point of a metric expression
+Query every point of a metric expression; scalar returns one value per group
 
 Usage: datadog-cli metrics [OPTIONS] <QUERY>
 
@@ -308,7 +310,7 @@ Usage: datadog-cli logs <COMMAND>
 
 Commands:
   search      Search logs
-  aggregate   Aggregate logs into buckets
+  aggregate   Count logs, in total or per facet value
   timeseries  Generate log timeseries
   help        Print this message or the help of the given subcommand(s)
 
@@ -333,14 +335,14 @@ Options:
       --cursor <CURSOR>              Cursor from .pagination.next_cursor of the previous page
       --sort <SORT>                  Sort order (use --sort="-timestamp" for descending) [possible values: timestamp, -timestamp]
       --storage-tier <STORAGE_TIER>  Storage tier to search (default: indexes) [possible values: indexes, online-archives, flex]
-      --tag-filter <TAG_FILTER>      Tag prefixes to include (default from config)
+      --tag-filter <TAG_FILTER>      Prefixes of the tags to keep, such as env:,version:; '' drops all tags (default from config, else all)
   -h, --help                         Print help
 ```
 
 ## `datadog-cli logs aggregate`
 
 ```text
-Aggregate logs into buckets
+Count logs, in total or per facet value
 
 Usage: datadog-cli logs aggregate [OPTIONS] [QUERY]
 
@@ -384,7 +386,7 @@ Monitor operations
 Usage: datadog-cli monitors <COMMAND>
 
 Commands:
-  list  List monitors
+  list  List monitors; to filter by state, use query v1.SearchMonitors
   get   Get monitor details
   help  Print this message or the help of the given subcommand(s)
 
@@ -395,7 +397,7 @@ Options:
 ## `datadog-cli monitors list`
 
 ```text
-List monitors
+List monitors; to filter by state, use query v1.SearchMonitors
 
 Usage: datadog-cli monitors list [OPTIONS]
 
@@ -454,7 +456,7 @@ Options:
       --sort-dir <SORT_DIR>      Sort direction (asc, desc)
       --offset <OFFSET>          Records to skip; continue with .pagination.next_offset [default: 0]
       --limit <LIMIT>            Results per page (max 1000) [default: 100]
-      --tag-filter <TAG_FILTER>  Tag prefixes to include (default from config)
+      --tag-filter <TAG_FILTER>  Prefixes of the tags to keep, such as env:,version:; '' drops all tags (default from config, else all)
   -h, --help                     Print help
 ```
 
@@ -519,7 +521,7 @@ Options:
       --limit <LIMIT>            Results per page (max 1000) [default: 10]
       --cursor <CURSOR>          Cursor from .pagination.next_cursor of the previous page
       --sort <SORT>              Sort order (use --sort="-timestamp" for descending) [possible values: timestamp, -timestamp]
-      --tag-filter <TAG_FILTER>  Tag prefixes to include (default from config)
+      --tag-filter <TAG_FILTER>  Prefixes of the tags to keep, such as env:,version:; '' drops all tags (default from config, else all)
       --full-stack-trace         Show full stack traces
   -h, --help                     Print help
 ```
@@ -557,7 +559,7 @@ Options:
       --limit <LIMIT>            Results per page (max 1000) [default: 10]
       --cursor <CURSOR>          Cursor from .pagination.next_cursor of the previous page
       --sort <SORT>              Sort order (use --sort="-timestamp" for descending) [possible values: timestamp, -timestamp]
-      --tag-filter <TAG_FILTER>  Tag prefixes to include (default from config)
+      --tag-filter <TAG_FILTER>  Prefixes of the tags to keep, such as env:,version:; '' drops all tags (default from config, else all)
       --full-stack-trace         Show full stack traces
   -h, --help                     Print help
 ```
@@ -660,7 +662,7 @@ Error Tracking operations
 Usage: datadog-cli error-tracking <COMMAND>
 
 Commands:
-  search  Search error issues
+  search  Search error issues with their error, session, and user counts
   get     Get error issue details
   help    Print this message or the help of the given subcommand(s)
 
@@ -671,7 +673,7 @@ Options:
 ## `datadog-cli error-tracking search`
 
 ```text
-Search error issues
+Search error issues with their error, session, and user counts
 
 Usage: datadog-cli error-tracking search [OPTIONS] [QUERY]
 

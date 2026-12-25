@@ -20,7 +20,9 @@ datadog-cli mcp call TOOL --input '{}'
 ```
 
 - `monitors list` cannot filter by state. Find what is alerting now with `query v1.SearchMonitors --input '{"query":{"query":"status:alert"}}'`.
-- `metrics` and `timeseries` return every point of every series, which reaches megabytes for a few hours grouped by host. Use `scalar` for one value per group.
+- `metrics` and `timeseries` return every point of every series, which reaches megabytes for a few hours grouped by host. Use `scalar` for one value per group; its columns share row indexes.
+- Rank metric groups on the server with `top()`, which works in every metric command: `scalar "top(avg:system.cpu.user{*} by {host}, 5, 'mean', 'desc')" --from 4h`.
+- Tags can be most of a log or span. Pass `--tag-filter ''` to drop them, or keep some with `--tag-filter 'env:,version:'`.
 
 `capabilities list --all` includes operations excluded for safety, with the reason. Do not look for another way to read them.
 
@@ -43,7 +45,7 @@ datadog-cli mcp call TOOL --input '{}'
 
 ## Output
 
-- Pass `--format json` when parsing; the config can set another default. `jsonl` drops pagination and warnings.
+- Pass `--format json` when parsing; the config can set another default. `jsonl` drops `.pagination` and `.meta`.
 - Dedicated commands reshape records, and `query` returns the API response under `.data`. Look at one record before writing a `jq` path: custom fields and trace IDs depend on the instrumentation, and a wrong path yields `null`, not an error.
 - Fetch a DDSQL job in state `running` with `v2.FetchDdsqlTabularQuery --wait` and its `query_id`. Submitting the query again starts another job.
 - The client already retries. On exit code 5, wait for the reported time instead of looping: some limits apply to the whole organization.
@@ -64,4 +66,3 @@ datadog-cli query v2.GetIssueImpact --input '{"path":{"issue_id":"ISSUE_ID"}}' "
 
 - HTTP 403: the identity lacks a scope or permission, and logging in again with the same scopes does not add it. `capabilities show OPERATION` lists the OAuth scope under `.data.security`.
 - HTTP 401: Datadog rejected the credential. Check the site with `config show`, then ask the user to renew it.
-- `Advertised tools: none` from MCP: the organization's MCP access, the role permission `mcp_read`, or the permission for the underlying data is missing.

@@ -268,9 +268,14 @@ impl PreparedMcp {
             }
         }
         let tool = selected.ok_or_else(|| {
-            DatadogError::QueryError(
-                format!("The reviewed tool is unavailable from this MCP server or identity. Advertised tools: {}", quoted_names(&advertised.into_iter().collect::<Vec<_>>(), MAX_REPORTED_TOOLS)),
-            )
+            DatadogError::QueryError(format!(
+                "The MCP server does not offer {} to this identity. The organization's MCP access, \
+                 the mcp_read permission, or the permission for the underlying data may be missing. \
+                 Tools it offers in the {} toolset: {}",
+                self.name,
+                self.toolset,
+                quoted_names(&advertised.into_iter().collect::<Vec<_>>(), MAX_REPORTED_TOOLS)
+            ))
         })?;
         if self.input.is_none() {
             return serde_json::to_value(tool).map_err(Into::into);

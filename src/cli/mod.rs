@@ -16,6 +16,7 @@ const TIME_HELP: &str =
 const SORT_HELP: &str = "Sort order (use --sort=\"-timestamp\" for descending)";
 const CURSOR_HELP: &str = "Cursor from .pagination.next_cursor of the previous page";
 const OFFSET_HELP: &str = "Records to skip; continue with .pagination.next_offset";
+const TAG_FILTER_HELP: &str = "Prefixes of the tags to keep, such as env:,version:; '' drops all tags (default from config, else all)";
 const PAGE_HELP: &str = "Page number from 0; continue with .pagination.next_page";
 
 #[derive(Parser)]
@@ -28,21 +29,29 @@ pub struct Cli {
     #[arg(
         long,
         global = true,
+        help_heading = "Global options",
         value_enum,
         default_value = "text",
         help = "Final runtime error format on stderr; CLI usage errors remain text"
     )]
     pub error_format: crate::error::ErrorFormat,
 
-    #[arg(long, global = true, value_parser = ["json", "jsonl", "table"], help = "Output format (default from config)")]
+    #[arg(long, global = true, help_heading = "Global options", value_parser = ["json", "jsonl", "table"], help = "Output format (default from config)")]
     pub format: Option<String>,
 
-    #[arg(short = 'v', long, global = true, help = "Enable debug logging")]
+    #[arg(
+        short = 'v',
+        long,
+        global = true,
+        help_heading = "Global options",
+        help = "Enable debug logging"
+    )]
     pub verbose: bool,
 
     #[arg(
         long,
         global = true,
+        help_heading = "Global options",
         help = "Datadog site (otherwise DD_SITE or config)"
     )]
     pub site: Option<String>,
@@ -50,6 +59,7 @@ pub struct Cli {
     #[arg(
         long,
         global = true,
+        help_heading = "Global options",
         value_enum,
         help = "Authentication method (otherwise global config [auth].method)"
     )]
@@ -58,6 +68,7 @@ pub struct Cli {
     #[arg(
         long,
         global = true,
+        help_heading = "Global options",
         help = "Named Pup OAuth session (otherwise global config [auth].pup_org)"
     )]
     pub pup_org: Option<String>,
@@ -82,7 +93,9 @@ pub enum Command {
         #[command(subcommand)]
         action: discovery::CapabilitiesAction,
     },
-    #[command(about = "Query every point of a metric expression")]
+    #[command(
+        about = "Query every point of a metric expression; scalar returns one value per group"
+    )]
     Metrics(MetricsArgs),
 
     #[command(about = "Query timeseries with formulas across multiple metric queries")]
@@ -231,7 +244,7 @@ pub struct IncidentsGetArgs {
 
 #[derive(Subcommand)]
 pub enum ErrorTrackingAction {
-    #[command(about = "Search error issues")]
+    #[command(about = "Search error issues with their error, session, and user counts")]
     Search(ErrorTrackingSearchArgs),
 
     #[command(about = "Get error issue details")]
@@ -407,7 +420,7 @@ pub struct HostsArgs {
     #[arg(long, default_value = "100", value_parser = clap::value_parser!(i32).range(1..=1000), help = "Results per page (max 1000)")]
     pub limit: i32,
 
-    #[arg(long, help = "Tag prefixes to include (default from config)")]
+    #[arg(long, help = TAG_FILTER_HELP)]
     pub tag_filter: Option<String>,
 }
 
@@ -428,7 +441,7 @@ pub struct SpansArgs {
     #[arg(long, value_parser = ["timestamp", "-timestamp"], help = SORT_HELP)]
     pub sort: Option<String>,
 
-    #[arg(long, help = "Tag prefixes to include (default from config)")]
+    #[arg(long, help = TAG_FILTER_HELP)]
     pub tag_filter: Option<String>,
 
     #[arg(long, help = "Show full stack traces")]
@@ -477,7 +490,7 @@ pub struct RumArgs {
     #[arg(long, value_parser = ["timestamp", "-timestamp"], help = SORT_HELP)]
     pub sort: Option<String>,
 
-    #[arg(long, help = "Tag prefixes to include (default from config)")]
+    #[arg(long, help = TAG_FILTER_HELP)]
     pub tag_filter: Option<String>,
 
     #[arg(long, help = "Show full stack traces")]
@@ -489,7 +502,7 @@ pub enum LogsAction {
     #[command(about = "Search logs")]
     Search(LogsSearchArgs),
 
-    #[command(about = "Aggregate logs into buckets")]
+    #[command(about = "Count logs, in total or per facet value")]
     Aggregate(LogsAggregateArgs),
 
     #[command(about = "Generate log timeseries")]
@@ -516,7 +529,7 @@ pub struct LogsSearchArgs {
     #[arg(long, value_parser = ["indexes", "online-archives", "flex"], help = "Storage tier to search (default: indexes)")]
     pub storage_tier: Option<String>,
 
-    #[arg(long, help = "Tag prefixes to include (default from config)")]
+    #[arg(long, help = TAG_FILTER_HELP)]
     pub tag_filter: Option<String>,
 }
 
@@ -572,7 +585,7 @@ pub struct LogsTimeseriesArgs {
 
 #[derive(Subcommand)]
 pub enum MonitorsAction {
-    #[command(about = "List monitors")]
+    #[command(about = "List monitors; to filter by state, use query v1.SearchMonitors")]
     List(MonitorsListArgs),
 
     #[command(about = "Get monitor details")]

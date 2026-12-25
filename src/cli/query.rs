@@ -13,7 +13,7 @@ pub struct QueryArgs {
     pub input: Option<String>,
     #[arg(
         long,
-        help = "Start time using this operation's reviewed time mapping; conflicts with native input time fields"
+        help = "Start time; fills the input fields that capabilities show lists under time_range"
     )]
     pub from: Option<crate::time::TimeExpr>,
     #[arg(
