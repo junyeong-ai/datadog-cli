@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Dependencies are updated, including jsonschema 0.67.0, rmcp 3.17.0, and tokio 1.55.0. Building from source requires Rust 1.101.0.
+- The bundled API contract follows datadog-api-client-rust 40ea22f (2026-12-23): 2,270 operations, 971 queries.
+
+### Added
+
+- 19 reviewed query operations: the users and accounts an Error Tracking issue affects, metrics filtering rules and entries, notebook folders, signal grouping strategies, Fleet Automation access scopes, and OpenAI Compliance integration accounts. The two Error Tracking impact queries accept `--from` and `--to`.
 
 ## [0.13.0] - 2026-12-20
 
